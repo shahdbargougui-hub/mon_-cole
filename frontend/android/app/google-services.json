@@ -1,0 +1,47 @@
+{
+  "_comment_IMPORTANT": "=================================================================",
+  "_comment_1": "FICHIER MODÈLE — À remplacer par votre vrai google-services.json",
+  "_comment_2": "Téléchargez-le depuis : https://console.firebase.google.com",
+  "_comment_3": "  1. Ouvrez votre projet Firebase (ou créez-en un)",
+  "_comment_4": "  2. Ajoutez une application Android avec le package : com.monecole.mobile_app",
+  "_comment_5": "  3. Téléchargez google-services.json et remplacez ce fichier",
+  "_comment_6": "  4. Lancez : flutter pub get && flutter run",
+  "_comment_7": "=================================================================",
+  "project_info": {
+    "project_number": "VOTRE_PROJECT_NUMBER",
+    "project_id": "VOTRE_PROJECT_ID",
+    "storage_bucket": "VOTRE_PROJECT_ID.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:VOTRE_PROJECT_NUMBER:android:VOTRE_APP_ID",
+        "android_client_info": {
+          "package_name": "com.monecole.mobile_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "VOTRE_WEB_CLIENT_ID.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "VOTRE_ANDROID_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "VOTRE_WEB_CLIENT_ID.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
