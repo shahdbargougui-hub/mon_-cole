@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/locked_overlay_card.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/kids_icon.dart';
 
-/// Écran D4 : Bulletin / Carnet de Notes Parent (BulletinScreen).
-/// Vue des notes par trimestre avec état verrouillé flouté (Locked Overlay) si la saisie par tous les profs n'est pas finalisée.
+/// Écran D4 : Bulletin / Carnet de Notes Parent (ParentBulletinScreen) avec Lottie education (1).json & Kids design.
 class ParentBulletinScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -17,32 +18,61 @@ class ParentBulletinScreen extends StatefulWidget {
 }
 
 class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
-  int _selectedTrimestre = 0; // 0 = T1, 1 = T2 (locked)
+  int _selectedTrimestre = 0;
   final bool _isT2Locked = true;
 
   final List<Map<String, dynamic>> _grades = [
-    {'subject': 'Mathématiques', 'grade': '16.5', 'coef': '3', 'teacher': 'Mme. Salma Ben Ali'},
-    {'subject': 'Langue Arabe', 'grade': '15.0', 'coef': '3', 'teacher': 'M. Hedi Kallel'},
-    {'subject': 'Langue Française', 'grade': '14.5', 'coef': '2', 'teacher': 'Mme. Claire Dupuis'},
-    {'subject': 'Sciences', 'grade': '17.0', 'coef': '2', 'teacher': 'M. Sami Mansour'},
-    {'subject': 'Histoire-Géo', 'grade': '15.5', 'coef': '1.5', 'teacher': 'Mme. Latifa Rekik'},
+    {
+      'subject': 'Mathématiques 📐',
+      'grade': '16.5',
+      'coef': '3',
+      'teacher': 'Mme. Salma Ben Ali',
+      'theme': KidsIconTheme.purple,
+    },
+    {
+      'subject': 'Langue Arabe 📖',
+      'grade': '15.0',
+      'coef': '3',
+      'teacher': 'M. Hedi Kallel',
+      'theme': KidsIconTheme.blue,
+    },
+    {
+      'subject': 'Langue Française ✍️',
+      'grade': '14.5',
+      'coef': '2',
+      'teacher': 'Mme. Claire Dupuis',
+      'theme': KidsIconTheme.pink,
+    },
+    {
+      'subject': 'Sciences 🧪',
+      'grade': '17.0',
+      'coef': '2',
+      'teacher': 'M. Sami Mansour',
+      'theme': KidsIconTheme.green,
+    },
+    {
+      'subject': 'Histoire-Géo 🌍',
+      'grade': '15.5',
+      'coef': '1.5',
+      'teacher': 'Mme. Latifa Rekik',
+      'theme': KidsIconTheme.orange,
+    },
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
+      extendBodyBehindAppBar: true,
+      appBar: widget.onBack != null
+          ? AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Bulletin Scolaire', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
+              ),
+            )
+          : null,
       body: Container(
         decoration: const BoxDecoration(
           gradient: AppColors.backgroundGradient,
@@ -50,46 +80,100 @@ class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
         child: SafeArea(
           child: Column(
             children: [
+              /// Header Hero Lottie Animation education (1).json
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [AppColors.cardShadow],
+                    border: Border.all(color: const Color(0xFFE7E3F7), width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Résultats & Félicitations ! 🏆',
+                              style: AppTextStyles.h3.copyWith(color: AppColors.brandPrimaryDark),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Consultez le bulletin trimestriel et les mentions des profs.',
+                              style: AppTextStyles.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 80,
+                        height: 80,
+                        child: Lottie.asset(
+                          'assets/lottie/education (1).json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               /// Onglets des trimestres
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: Row(
                   children: [
-                    _buildTab(0, '1er Trimestre'),
+                    _buildTab(0, '1er Trimestre ⭐'),
                     const SizedBox(width: 8),
                     _buildTab(1, '2ème Trimestre 🔒'),
                   ],
                 ),
               ),
 
-              /// Contenu des notes avec masque de verrouillage optionnel
+              /// Contenu des notes
               Expanded(
                 child: LockedOverlayCard(
                   isLocked: _selectedTrimestre == 1 && _isT2Locked,
-                  lockMessage: "Encore un peu de patience ! Les notes du 2ème trimestre s'affichent dès que tous les professeurs ont terminé.",
+                  lockMessage:
+                      "Encore un peu de patience ! Les notes du 2ème trimestre s'affichent dès que tous les professeurs ont terminé.",
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
                       /// Carte de moyenne générale
                       CustomCard(
-                        accentColor: AppColors.brandPrimary,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('MOYENNE GÉNÉRALE', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold)),
-                                Text('15.8 / 20', style: AppTextStyles.h1.copyWith(color: AppColors.brandPrimaryDark)),
+                                Text(
+                                  'MOYENNE GÉNÉRALE 🎯',
+                                  style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                Text(
+                                  '15.8 / 20',
+                                  style: AppTextStyles.h1.copyWith(color: AppColors.brandPrimaryDark),
+                                ),
                               ],
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                               decoration: BoxDecoration(
                                 color: AppColors.statusSuccess.withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(16),
                               ),
-                              child: Text('Mention : Bien ✓', style: AppTextStyles.caption.copyWith(color: AppColors.statusSuccess, fontWeight: FontWeight.bold)),
+                              child: Text(
+                                'Mention : Bien 🎉',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.statusSuccess,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -97,43 +181,64 @@ class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
                       const SizedBox(height: 16),
 
                       /// Roster des matières
-                      ..._grades.map((g) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: CustomCard(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(g['subject'], style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                                        Text('Coeff: ${g['coef']} • ${g['teacher']}', style: AppTextStyles.caption),
-                                      ],
-                                    ),
+                      ..._grades.map(
+                        (g) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CustomCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                KidsIcon(
+                                  icon: Icons.star_rounded,
+                                  size: 44,
+                                  iconSize: 22,
+                                  colorTheme: g['theme'] as KidsIconTheme,
+                                  isBubble: true,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        g['subject'],
+                                        style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold),
+                                      ),
+                                      Text(
+                                        'Coeff: ${g['coef']} • ${g['teacher']}',
+                                        style: AppTextStyles.caption,
+                                      ),
+                                    ],
                                   ),
-                                  Text(
-                                    '${g['grade']}/20',
-                                    style: AppTextStyles.numeric.copyWith(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.brandPrimary),
+                                ),
+                                Text(
+                                  '${g['grade']}/20',
+                                  style: AppTextStyles.numeric.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17,
+                                    color: AppColors.brandPrimary,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          )),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
 
-              /// Pied de page bouton Télécharger PDF
               if (_selectedTrimestre == 0 || !_isT2Locked)
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: PrimaryButton(
-                    label: 'Télécharger le Bulletin (PDF)',
+                    label: 'Télécharger le Bulletin (PDF) 📄',
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Téléchargement du bulletin officiel...')),
+                        const SnackBar(
+                          content: Text('Téléchargement du bulletin officiel... 🚀'),
+                        ),
                       );
                     },
                   ),
@@ -154,7 +259,7 @@ class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.brandPrimaryDark : Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             boxShadow: [if (isSelected) AppColors.cardShadow],
           ),
           child: Center(

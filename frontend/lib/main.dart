@@ -10,35 +10,16 @@ import 'features/auth/forgot_password_screen.dart';
 import 'features/auth/map_picker_screen.dart';
 import 'features/auth/document_upload_screen.dart';
 import 'features/auth/profile_photo_picker_screen.dart';
-import 'features/professeur/teacher_home_screen.dart';
-import 'features/professeur/teacher_planning_screen.dart';
-import 'features/professeur/teacher_classes_screen.dart';
-import 'features/professeur/teacher_courses_screen.dart';
-import 'features/professeur/teacher_gradebook_screen.dart';
-import 'features/professeur/teacher_bulletin_preview_screen.dart';
-import 'features/professeur/teacher_attendance_screen.dart';
-import 'features/professeur/teacher_emergency_alert_screen.dart';
-import 'features/professeur/teacher_messages_screen.dart';
-import 'features/professeur/teacher_absence_declaration_screen.dart';
-import 'features/professeur/teacher_profile_screen.dart';
-import 'features/parent/parent_home_screen.dart';
-import 'features/parent/parent_child_detail_screen.dart';
-import 'features/parent/parent_schedule_screen.dart';
-import 'features/parent/parent_bulletin_screen.dart';
-import 'features/parent/parent_courses_screen.dart';
-import 'features/parent/parent_gps_tracking_screen.dart';
-import 'features/parent/parent_teachers_list_screen.dart';
-import 'features/parent/parent_messages_screen.dart';
-import 'features/parent/parent_calendar_screen.dart';
-import 'features/parent/parent_profile_screen.dart';
-import 'features/parent/parent_inscription_screen.dart';
+// Shells — own the bottom nav and all internal navigation; never push routes.
+import 'features/professeur/teacher_main_shell.dart';
+import 'features/parent/parent_main_shell.dart';
 
 /// Point d'entrée principal de l'application mobile "Mon École".
 void main() {
   runApp(const MonEcoleApp());
 }
 
-/// Widget racine configurant le thème officiel et la navigation d'exposition des modules.
+/// Widget racine configurant le thème officiel et la navigation globale.
 class MonEcoleApp extends StatelessWidget {
   const MonEcoleApp({super.key});
 
@@ -53,7 +34,9 @@ class MonEcoleApp extends StatelessWidget {
   }
 }
 
-/// Shell de démonstration interactive permettant de naviguer à travers tous les écrans implémentés.
+/// Top-level navigator — only handles auth-flow route changes.
+/// Once inside prof_home or parent_home the matching Shell widget takes over
+/// and manages ALL internal navigation via setState (zero Navigator.push calls).
 class AppShellNavigator extends StatefulWidget {
   const AppShellNavigator({super.key});
 
@@ -62,146 +45,90 @@ class AppShellNavigator extends StatefulWidget {
 }
 
 class _AppShellNavigatorState extends State<AppShellNavigator> {
-  /// Route active parmi tous les modules de l'application.
   String _currentRoute = 'splash';
-  /// Sous-section active du module Professeur (0 = accueil).
-  int _teacherSubSection = 0;
-  /// Sous-section active du module Parent :
-  /// 0=Accueil 1=Fiche 2=EdT 3=Bulletin 4=Cours 5=GPS 6=Enseignants 7=Messages 8=Agenda 9=Profil 10=Dossier
-  int _parentSubSection = 0;
+
+  void _goto(String route) => setState(() => _currentRoute = route);
 
   @override
   Widget build(BuildContext context) {
     switch (_currentRoute) {
+      // ── Auth flow ────────────────────────────────────────────────────────────
       case 'splash':
-        return SplashScreen(
-          onFinish: () => setState(() => _currentRoute = 'login'),
-        );
+        return SplashScreen(onFinish: () => _goto('login'));
+
       case 'login':
         return LoginScreen(
-          onLoginSuccess: (roleIndex) {
-            setState(() {
-              if (roleIndex == 1) {
-                _currentRoute = 'prof_home';
-              } else {
-                _currentRoute = 'parent_home';
-              }
-            });
-          },
-          onGoToSignup: () => setState(() => _currentRoute = 'signup1'),
-          onForgotPassword: () => setState(() => _currentRoute = 'forgot'),
+          onLoginSuccess: (roleIndex) =>
+              _goto(roleIndex == 1 ? 'prof_home' : 'parent_home'),
+          onGoToSignup: () => _goto('signup1'),
+          onForgotPassword: () => _goto('forgot'),
         );
+
       case 'signup1':
         return SignupIdentityScreen(
-          onNextStep: (fName, lName, phone) => setState(() => _currentRoute = 'signup2'),
-          onBack: () => setState(() => _currentRoute = 'login'),
+          onNextStep: (fName, lName, phone) => _goto('signup2'),
+          onBack: () => _goto('login'),
         );
+
       case 'signup2':
         return SignupRoleScreen(
-          onNextStep: (role, details) => setState(() => _currentRoute = 'signup3'),
-          onBack: () => setState(() => _currentRoute = 'signup1'),
+          onNextStep: (role, details) => _goto('signup3'),
+          onBack: () => _goto('signup1'),
         );
+
       case 'signup3':
         return SignupCredentialsScreen(
-          onFinishSignup: (email, pass) => setState(() => _currentRoute = 'otp'),
-          onBack: () => setState(() => _currentRoute = 'signup2'),
+          onFinishSignup: (email, pass) => _goto('otp'),
+          onBack: () => _goto('signup2'),
         );
+
       case 'otp':
         return OtpVerificationScreen(
           destination: 'parent@ecole.tn',
-          onVerified: () => setState(() => _currentRoute = 'map'),
-          onBack: () => setState(() => _currentRoute = 'signup3'),
+          onVerified: () => _goto('map'),
+          onBack: () => _goto('signup3'),
         );
+
       case 'map':
         return MapPickerScreen(
-          onAddressConfirmed: (addr) => setState(() => _currentRoute = 'docs'),
-          onBack: () => setState(() => _currentRoute = 'otp'),
+          onAddressConfirmed: (addr) => _goto('docs'),
+          onBack: () => _goto('otp'),
         );
+
       case 'docs':
         return DocumentUploadScreen(
-          onCompleted: () => setState(() => _currentRoute = 'photo'),
-          onBack: () => setState(() => _currentRoute = 'map'),
+          onCompleted: () => _goto('photo'),
+          onBack: () => _goto('map'),
         );
+
       case 'photo':
         return ProfilePhotoPickerScreen(
-          onPhotoConfirmed: () => setState(() => _currentRoute = 'parent_home'),
-          onSkip: () => setState(() => _currentRoute = 'parent_home'),
+          onPhotoConfirmed: () => _goto('parent_home'),
+          onSkip: () => _goto('parent_home'),
         );
+
       case 'forgot':
         return ForgotPasswordScreen(
-          onResetSuccess: () => setState(() => _currentRoute = 'login'),
-          onBack: () => setState(() => _currentRoute = 'login'),
+          onResetSuccess: () => _goto('login'),
+          onBack: () => _goto('login'),
         );
+
+      // ── App shells — own ALL internal navigation, no route pushes ────────────
       case 'prof_home':
-        switch (_teacherSubSection) {
-          case 1:
-            return TeacherPlanningScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 2:
-            return TeacherClassesScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 3:
-            return TeacherCoursesScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 4:
-            return TeacherGradebookScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 5:
-            return TeacherEmergencyAlertScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 6:
-            return TeacherBulletinPreviewScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 7:
-            return TeacherAttendanceScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 8:
-            return TeacherMessagesScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 9:
-            return TeacherAbsenceDeclarationScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          case 10:
-            return TeacherProfileScreen(onBack: () => setState(() => _teacherSubSection = 0));
-          default:
-            return TeacherHomeScreen(
-              onNavigateToSection: (sec) => setState(() => _teacherSubSection = sec),
-            );
-        }
+        // TeacherMainShell manages its own bottom nav and screen switching
+        // internally via setState. Tapping a tab only updates _currentSection.
+        return TeacherMainShell(
+          onLogout: () => _goto('login'),
+        );
+
       case 'parent_home':
-        switch (_parentSubSection) {
-          case 1:
-            return ParentChildDetailScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 2:
-            return ParentScheduleScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 3:
-            return ParentBulletinScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 4:
-            return ParentCoursesScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 5:
-            return ParentGpsTrackingScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 6:
-            return ParentTeachersListScreen(
-              onBack: () => setState(() => _parentSubSection = 0),
-              onMessageTeacher: (name) => setState(() => _parentSubSection = 7),
-            );
-          case 7:
-            return ParentMessagesScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 8:
-            return ParentCalendarScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          case 9:
-            return ParentProfileScreen(
-              onBack: () => setState(() => _parentSubSection = 0),
-              onLogout: () => setState(() => _currentRoute = 'login'),
-            );
-          case 10:
-            return ParentInscriptionScreen(
-              onBack: () => setState(() => _parentSubSection = 0));
-          default:
-            return ParentHomeScreen(
-              onNavigate: (section) => setState(() => _parentSubSection = section),
-            );
-        }
+        // ParentMainShell does the same for the parent flow.
+        return ParentMainShell(
+          onLogout: () => _goto('login'),
+        );
+
       default:
-        return SplashScreen(onFinish: () => setState(() => _currentRoute = 'login'));
+        return SplashScreen(onFinish: () => _goto('login'));
     }
   }
 }

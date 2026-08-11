@@ -21,10 +21,12 @@ const bulletinSchema = new mongoose.Schema(
     ],
 
     // Résultats globaux
-    moyenneGenerale:  { type: Number },
-    rangClasse:       { type: Number },
-    effectifClasse:   { type: Number },
-    mentionGeneral:   { type: String }, // "Très bien", "Bien", "Assez bien"...
+    moyenneGenerale:      { type: Number },
+    moyenneAnnuelle:      { type: Number },
+    appreciationDescriptive: { type: String }, // pour 1AP / 2AP : "Acquis", "En cours d'acquisition", "Non acquis"
+    rangClasse:           { type: Number },
+    effectifClasse:       { type: Number },
+    mentionGeneral:       { type: String }, // "Très bien", "Bien", "Assez bien"...
 
     // Absences du trimestre
     nombreAbsences:   { type: Number, default: 0 },

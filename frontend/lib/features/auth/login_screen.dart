@@ -1,23 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/role_toggle_pill.dart';
 import '../../shared/widgets/custom_text_field.dart';
+import '../../shared/widgets/kids_icon.dart';
 
-/// Écran A2 : Connexion (Login) avec mascotte animée et transitions fluides.
-/// Permet l'authentification des parents et enseignants avec bascule de rôle à capsule glissante et mascotte en lévitation continue.
+/// Écran A2 : Connexion (Login) avec Lottie animation education.json et Kids design.
 class LoginScreen extends StatefulWidget {
-  /// Callback exécuté en cas de connexion réussie (reçoit le rôle sélectionné : 0=Parent, 1=Professeur, 2=Directeur)
   final Function(int roleIndex) onLoginSuccess;
-
-  /// Callback exécuté pour démarrer l'inscription
   final VoidCallback onGoToSignup;
-
-  /// Callback exécuté pour mot de passe oublié
   final VoidCallback onForgotPassword;
 
-  /// Crée une instance de [LoginScreen].
   const LoginScreen({
     super.key,
     required this.onLoginSuccess,
@@ -38,7 +33,6 @@ class _LoginScreenState extends State<LoginScreen>
       TextEditingController(text: "123456");
   bool _isLoading = false;
 
-  /// Contrôleur d'animation pour la lévitation douce de la mascotte héroïque
   late final AnimationController _floatController;
   late final Animation<double> _floatAnimation;
 
@@ -66,7 +60,6 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
-  /// Soumet le formulaire de connexion.
   void _handleLogin() {
     setState(() => _isLoading = true);
     Future.delayed(const Duration(seconds: 1), () {
@@ -89,9 +82,9 @@ class _LoginScreenState extends State<LoginScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
-                /// Mascotte Hero 3D en lévitation douce (idle float)
+                /// Lottie Animation Hero Education.json
                 AnimatedBuilder(
                   animation: _floatAnimation,
                   builder: (context, child) {
@@ -101,63 +94,37 @@ class _LoginScreenState extends State<LoginScreen>
                     );
                   },
                   child: Center(
-                    child: Container(
-                      width: 140,
-                      height: 140,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [AppColors.cardShadow],
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/mascot_girl.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (ctx, err, stack) => Center(
-                              child: Container(
-                                width: 96,
-                                height: 96,
-                                decoration: BoxDecoration(
-                                  color: AppColors.brandPrimary
-                                      .withOpacity(0.12),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.face_3_rounded,
-                                  size: 64,
-                                  color: AppColors.brandPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                    child: SizedBox(
+                      height: 160,
+                      child: Lottie.asset(
+                        'assets/lottie/education.json',
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
                 /// Titre & Sous-titre
                 Text(
-                  'Mon École 🎓',
+                  'Mon École 🎓✨',
                   style: AppTextStyles.display.copyWith(
                     color: AppColors.brandPrimaryDark,
+                    fontWeight: FontWeight.bold,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Connectez-vous à votre espace personnel',
+                  'Connecte-toi à ton espace magique',
                   style: AppTextStyles.body.copyWith(
                     color: AppColors.textSecondary,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                /// Pilule de sélection de rôle à capsule glissante (Parent / Enseignant)
+                /// Pilule de sélection de rôle
                 RoleTogglePill(
                   options: const ['Parent', 'Enseignant', 'Directeur'],
                   selectedIndex: _selectedRoleIndex,
@@ -174,15 +141,19 @@ class _LoginScreenState extends State<LoginScreen>
                     });
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                /// Carte du Formulaire avec champs animés
+                /// Carte du Formulaire
                 Container(
                   padding: const EdgeInsets.all(24),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.surfaceCard,
-                    borderRadius: BorderRadius.all(Radius.circular(24)),
-                    boxShadow: [AppColors.cardShadow],
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: const [AppColors.cardShadow],
+                    border: Border.all(
+                      color: const Color(0xFFE7E3F7),
+                      width: 1.5,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen>
                       CustomTextField(
                         label: 'Adresse E-mail',
                         controller: _emailController,
-                        prefixIcon: Icons.email_outlined,
+                        prefixIcon: Icons.email_rounded,
                         keyboardType: TextInputType.emailAddress,
                       ),
                       const SizedBox(height: 16),
@@ -198,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen>
                         label: 'Mot de passe',
                         controller: _passwordController,
                         isPassword: true,
-                        prefixIcon: Icons.lock_outline_rounded,
+                        prefixIcon: Icons.lock_rounded,
                       ),
                       const SizedBox(height: 8),
 
@@ -211,16 +182,16 @@ class _LoginScreenState extends State<LoginScreen>
                             'Mot de passe oublié ?',
                             style: AppTextStyles.caption.copyWith(
                               color: AppColors.brandPrimary,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
 
-                      /// Bouton principal CTA avec retour tactile à ressort
+                      /// Bouton principal CTA
                       PrimaryButton(
-                        label: 'Continuer',
+                        label: 'Se connecter 🚀',
                         isLoading: _isLoading,
                         onPressed: _handleLogin,
                       ),
@@ -245,21 +216,32 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                       const SizedBox(height: 16),
 
-                      /// Bouton Continuer avec Google
-                      OutlinedButton.icon(
+                      /// Google SSO Button with Kids Styling
+                      OutlinedButton(
                         onPressed: _handleLogin,
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(double.infinity, 52),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          side: const BorderSide(color: AppColors.borderLight),
+                              borderRadius: BorderRadius.circular(20)),
+                          side: const BorderSide(color: AppColors.borderLight, width: 1.5),
                         ),
-                        icon: const Icon(Icons.g_mobiledata_rounded,
-                            size: 28, color: Colors.red),
-                        label: Text(
-                          'Continuer avec Google',
-                          style: AppTextStyles.bodyMedium
-                              .copyWith(color: AppColors.textPrimary),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const KidsIcon(
+                              icon: Icons.g_mobiledata_rounded,
+                              size: 32,
+                              iconSize: 20,
+                              colorTheme: KidsIconTheme.red,
+                              isBubble: true,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Continuer avec Google',
+                              style: AppTextStyles.bodyMedium
+                                  .copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -275,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen>
                     GestureDetector(
                       onTap: widget.onGoToSignup,
                       child: Text(
-                        'S\'inscrire',
+                        'S\'inscrire ✨',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.brandPrimaryDark,
                           fontWeight: FontWeight.bold,

@@ -18,20 +18,7 @@ class TeacherProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: onBack,
-              )
-            : null,
-        title: Text('Mon Profil Enseignant', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
-      body: Container(
+    return Container(
         decoration: const BoxDecoration(
           gradient: AppColors.backgroundGradient,
         ),
@@ -94,7 +81,6 @@ class TeacherProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

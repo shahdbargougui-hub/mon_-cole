@@ -12,6 +12,7 @@ const Cours         = require('../models/Cours');
 const Message       = require('../models/Message');
 const Alerte        = require('../models/Alerte');
 const Notification  = require('../models/Notification');
+const AbsenceProfesseur = require('../models/AbsenceProfesseur');
 
 const { genererBulletinPDF }        = require('../utils/generatePDF');
 const { analyserMessage, getMessageAvertissement, genererDescriptionAlerte } = require('../utils/antiFraud');
@@ -676,17 +677,13 @@ const genererBulletin = asyncHandler(async (req, res) => {
     };
 
     for (const [matiere, data] of Object.entries(matiereMap)) {
+      const allNotes = [...data.examens, ...data.controles];
       const moyControle = calculateAverage(data.controles);
       const moyExamen   = calculateAverage(data.examens);
-      let moyFinale     = null;
 
-      if (moyControle !== null && moyExamen !== null) {
-        moyFinale = parseFloat(((moyControle + (moyExamen * 2)) / 3).toFixed(2));
-      } else {
-        moyFinale = moyControle ?? moyExamen;
-      }
+      // Formule MT exacte : Σ (note × coefficient) / Σ coefficients sur l'ensemble des évaluations
+      const moyFinale = calculateAverage(allNotes);
 
-      const allNotes = [...data.examens, ...data.controles];
       const noteAvecRemarque = allNotes
         .filter((n) => n.remarque)
         .sort((a, b) => new Date(b.dateEvaluation) - new Date(a.dateEvaluation))[0];
@@ -741,11 +738,32 @@ const genererBulletin = asyncHandler(async (req, res) => {
       ? parseFloat((totalScore / sumCoefficients).toFixed(2))
       : null;
 
-    const mentionGeneral =
+    // Évaluation adaptée pour 1ère et 2ème année primaire (descriptif, pas numérique)
+    let appreciationDescriptive = null;
+    if (isLowerGrade && moyenneGenerale !== null) {
+      appreciationDescriptive = moyenneGenerale >= 14 ? 'Acquis' : moyenneGenerale >= 10 ? 'En cours d\'acquisition' : 'Non acquis';
+    }
+
+    const mentionGeneral = isLowerGrade ? (appreciationDescriptive || 'En évaluation') :
       moyenneGenerale >= 16 ? 'Très bien' :
       moyenneGenerale >= 14 ? 'Bien' :
       moyenneGenerale >= 12 ? 'Assez bien' :
       moyenneGenerale >= 10 ? 'Passable' : 'Insuffisant';
+
+    // Calcul de la Moyenne Annuelle (MA) et Décision de passage si T1, T2, T3 disponibles
+    let moyenneAnnuelle = null;
+    let decisionConseilAuto = null;
+
+    if (Number(trimestre) === 3) {
+      const bulletinsAnterieurs = await Bulletin.find({ eleve: eleve._id, anneeScol: annee, trimestre: { $in: [1, 2] } });
+      const t1 = bulletinsAnterieurs.find(b => b.trimestre === 1)?.moyenneGenerale;
+      const t2 = bulletinsAnterieurs.find(b => b.trimestre === 2)?.moyenneGenerale;
+
+      if (t1 != null && t2 != null && moyenneGenerale != null) {
+        moyenneAnnuelle = parseFloat(((t1 + t2 + moyenneGenerale) / 3).toFixed(2));
+        decisionConseilAuto = moyenneAnnuelle >= 10 ? 'Passage automatique (MA ≥ 10)' : 'Soumis au conseil des maîtres (MA < 10)';
+      }
+    }
 
     const absences = await Absence.find({ eleve: eleve._id });
     const nbAbsences    = absences.length;
@@ -761,7 +779,10 @@ const genererBulletin = asyncHandler(async (req, res) => {
         anneeScol: annee,
         resultatsParMatiere,
         moyenneGenerale,
+        moyenneAnnuelle,
+        appreciationDescriptive,
         mentionGeneral,
+        decisionConseil: decisionConseilAuto,
         nombreAbsences: nbAbsences,
         absencesJustifiees: nbJustifiees,
         effectifClasse: eleves.length,
@@ -1069,6 +1090,109 @@ const envoyerMessage = asyncHandler(async (req, res) => {
   res.status(201).json({ message: 'Message envoyé', data: message, messageAvertissement });
 });
 
+/**
+ * POST /api/professeur/mon-absence
+ * Permet au professeur de déclarer sa propre absence avec justificatif optionnel.
+ */
+const declarerAbsenceProfesseur = asyncHandler(async (req, res) => {
+  const { dateDebut, dateFin, motif } = req.body;
+
+  if (!dateDebut || !dateFin || !motif) {
+    res.status(400);
+    throw new Error('dateDebut, dateFin et motif sont obligatoires');
+  }
+
+  const justificatifPath = req.file ? `/uploads/cours/${req.file.filename}` : undefined;
+
+  const absence = await AbsenceProfesseur.create({
+    professeur: req.utilisateur._id,
+    dateDebut: new Date(dateDebut),
+    dateFin: new Date(dateFin),
+    motif,
+    justificatif: justificatifPath,
+    statut: 'en_attente',
+  });
+
+  // Notifier la direction / les admins
+  const io = req.app.get('io');
+  const admins = await User.find({ role: 'admin' }).select('_id email');
+  for (const admin of admins) {
+    await envoyerNotification(io, {
+      destinataireId: admin._id,
+      titre: '📋 Déclaration d\'absence enseignant',
+      message: `${req.utilisateur.prenom} ${req.utilisateur.nom} a déclaré une absence du ${new Date(dateDebut).toLocaleDateString('fr-FR')} au ${new Date(dateFin).toLocaleDateString('fr-FR')}. Motif : ${motif}`,
+      type: 'absence_professeur',
+      donnees: { absenceId: absence._id },
+    });
+  }
+
+  res.status(201).json({ message: 'Absence déclarée avec succès. En attente de validation par la direction.', absence });
+});
+
+/**
+ * POST /api/professeur/signalement-directeur
+ * Notification auto au directeur pour les 4 cas : absent, examen manqué, devoirs non faits, mauvais comportement.
+ */
+const signalementDirecteur = asyncHandler(async (req, res) => {
+  const { eleveId, classeId, cas, description } = req.body; // cas: 'absent' | 'examen_manque' | 'devoir_non_fait' | 'comportement'
+
+  if (!eleveId || !cas || !description) {
+    res.status(400);
+    throw new Error('eleveId, cas et description sont obligatoires');
+  }
+
+  const eleve = await Eleve.findById(eleveId).populate('classe', 'nom');
+  if (!eleve) {
+    res.status(404);
+    throw new Error('Élève introuvable');
+  }
+
+  const casTitres = {
+    absent: 'élève absent(e)',
+    examen_manque: 'Examen manqué',
+    devoir_non_fait: 'Devoirs non faits de façon répétée',
+    comportement: 'Incident de comportement / discipline',
+  };
+
+  const titreAlerte = `📢 Signalement Direction : ${casTitres[cas] || cas} (${eleve.prenom} ${eleve.nom})`;
+
+  const alerte = await Alerte.create({
+    emetteur: req.utilisateur._id,
+    eleve: eleveId,
+    classe: classeId || eleve.classe?._id,
+    type: 'urgence_classe',
+    titre: titreAlerte,
+    description,
+    priorite: 'haute',
+    destinataires: ['admin', 'direction'],
+  });
+
+  const io = req.app.get('io');
+  if (io) {
+    io.to('role:admin').emit('alerteUrgence', {
+      alerteId: alerte._id,
+      cas,
+      titre: titreAlerte,
+      description,
+      emetteur: `${req.utilisateur.prenom} ${req.utilisateur.nom}`,
+      date: alerte.createdAt,
+    });
+  }
+
+  const admins = await User.find({ role: 'admin' }).select('_id');
+  for (const admin of admins) {
+    await envoyerNotification(io, {
+      destinataireId: admin._id,
+      titre: titreAlerte,
+      message: description,
+      type: cas === 'examen_manque' ? 'examen_manque' : cas === 'devoir_non_fait' ? 'devoir_non_fait' : 'comportement',
+      donnees: { eleveId, alerteId: alerte._id },
+    });
+  }
+
+  res.status(201).json({ message: 'Signalement transmis à la direction', alerte });
+});
+
 module.exports = {
   getEmploiDuTemps,
   getCours, ajouterCours, modifierCours, supprimerCours,
@@ -1078,5 +1202,7 @@ module.exports = {
   getAbsences, pointerAbsence, justifierAbsence,
   envoyerAlerte,
   getMessages, envoyerMessage,
+  declarerAbsenceProfesseur,
+  signalementDirecteur,
 };
 

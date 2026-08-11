@@ -2,9 +2,11 @@ const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const OTP = require('../models/OTP');
-const genererToken = require('../utils/generateToken');
+const TokenBlacklist = require('../models/TokenBlacklist');
+const { genererToken, genererRefreshToken } = require('../utils/generateToken');
 const genererCodeOTP = require('../utils/generateOTP');
 const envoyerEmail = require('../utils/sendEmail');
 const verifierTokenGoogle = require('../utils/verifyGoogleToken');
@@ -103,8 +105,25 @@ const inscription = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc   Connexion DIRECTE - sans OTP (OTP seulement à l'inscription)
-// @route  POST /api/auth/connexion
+/**
+ * Authentifie un utilisateur (Admin, Professeur, Parent) avec son email et son mot de passe.
+ * 
+ * Rôle :
+ *   Vérifie l'adresse e-mail, le mot de passe, la validation de l'adresse e-mail par OTP,
+ *   et s'assure que le dossier du parent a été validé par la direction avant d'accorder le jeton JWT.
+ * 
+ * Paramètres (req.body) :
+ *   - email {string} : Adresse e-mail de l'utilisateur.
+ *   - motDePasse {string} : Mot de passe associé.
+ * 
+ * Retour (res) :
+ *   - HTTP 200 avec jeton d'accès (token), jeton de rafraîchissement (refreshToken) et objet utilisateur sécurisé.
+ * 
+ * Cas d'erreur :
+ *   - HTTP 400 : Identifiants manquants.
+ *   - HTTP 401 : Email ou mot de passe incorrect.
+ *   - HTTP 403 : E-mail non vérifié via OTP ou compte parent non validé par l'administration.
+ */
 const connexion = asyncHandler(async (req, res) => {
   let { email, motDePasse } = req.body;
 
@@ -127,16 +146,18 @@ const connexion = asyncHandler(async (req, res) => {
     throw new Error('Compte non vérifié. Vérifiez votre email pour le code OTP ou demandez un nouveau code.');
   }
 
+  // Seul le compte dont le dossier d'inscription est validé par la direction peut se connecter
   if (utilisateur.role === 'parent' && utilisateur.compteValideAdmin === false) {
     res.status(403);
-    throw new Error('Votre compte est en attente de validation par la direction. Vous recevrez une notification une fois validé.');
+    throw new Error('Votre compte est en attente de validation par la direction. Vous recevrez une notification par email une fois votre dossier accepté.');
   }
 
-  // Connexion directe - JWT immédiat
   const token = genererToken(utilisateur._id, utilisateur.role);
+  const refreshToken = genererRefreshToken(utilisateur._id);
 
   res.json({
     token,
+    refreshToken,
     utilisateur: utilisateur.toSafeObject(),
   });
 });
@@ -229,51 +250,70 @@ const verifierOTP = asyncHandler(async (req, res) => {
   }
 
   const token = genererToken(utilisateur._id, utilisateur.role);
+  const refreshToken = genererRefreshToken(utilisateur._id);
 
   res.json({
     token,
+    refreshToken,
     utilisateur: utilisateur.toSafeObject(),
   });
 });
 
-// @desc   Connexion Google OAuth
-// @route  POST /api/auth/google
+/**
+ * Authentifie un utilisateur via Google OAuth2 après vérification stricte du jeton Google.
+ * 
+ * Rôle :
+ *   Valide le jeton d'accès Google auprès des serveurs Google, crée ou associe le compte parent,
+ *   et vérifie impérativement que la direction a approuvé le dossier d'inscription avant de délivrer le jeton d'accès.
+ * 
+ * Paramètres (req.body) :
+ *   - accessToken {string} : Jeton d'accès délivré par Google OAuth.
+ * 
+ * Retour (res) :
+ *   - HTTP 200 avec jetons JWT et informations de l'utilisateur si le dossier est validé.
+ * 
+ * Cas d'erreur :
+ *   - HTTP 400 : Jeton Google manquant ou email introuvable.
+ *   - HTTP 401 : Jeton Google invalide ou rejeté.
+ *   - HTTP 403 : Compte parent non validé par la direction.
+ */
 const connexionGoogle = asyncHandler(async (req, res) => {
-  const { email: reqEmail, nom: reqNom, prenom: reqPrenom, googleId: reqGoogleId, accessToken } = req.body;
+  const { accessToken } = req.body;
 
-  let email = reqEmail ? reqEmail.trim().toLowerCase() : reqEmail;
-  let nom = reqNom;
-  let prenom = reqPrenom;
-  let googleId = reqGoogleId;
-
-  if (accessToken) {
-    try {
-      const data = await verifierTokenGoogle(accessToken);
-      email = data.email ? data.email.trim().toLowerCase() : data.email;
-      nom = data.family_name || 'Utilisateur';
-      prenom = data.given_name || '';
-      googleId = data.id;
-    } catch (err) {
-      res.status(401);
-      throw new Error(`Échec de la vérification du token Google: ${err.message}`);
-    }
+  if (!accessToken) {
+    res.status(400);
+    throw new Error('Un jeton d\'accès Google (accessToken) valide est obligatoire');
   }
 
+  let data;
+  try {
+    data = await verifierTokenGoogle(accessToken);
+  } catch (err) {
+    res.status(401);
+    throw new Error(`Échec de la vérification du jeton Google : ${err.message}`);
+  }
+
+  const email = data.email ? data.email.trim().toLowerCase() : null;
   if (!email) {
     res.status(400);
-    throw new Error('Email requis');
+    throw new Error('Adresse e-mail introuvable dans le jeton Google');
   }
+
+  const nom = data.family_name || 'Utilisateur';
+  const prenom = data.given_name || '';
+  const googleId = data.id;
 
   let utilisateur = await User.findOne({ email });
 
   if (!utilisateur) {
     utilisateur = await User.create({
-      nom: nom || 'Utilisateur',
-      prenom: prenom || '',
+      nom,
+      prenom,
       email,
       googleId,
       role: 'parent',
-      emailVerifie: true, // Google vérifie déjà l'email
+      emailVerifie: true,
+      compteValideAdmin: false,
     });
   } else {
     if (!utilisateur.googleId) {
@@ -283,12 +323,71 @@ const connexionGoogle = asyncHandler(async (req, res) => {
     await utilisateur.save();
   }
 
+  // Blocage si le compte parent n'a pas été approuvé par la direction
+  if (utilisateur.role === 'parent' && utilisateur.compteValideAdmin === false) {
+    res.status(403);
+    throw new Error('Votre compte est en attente de validation par la direction. Vous recevrez une notification par email une fois votre dossier accepté.');
+  }
+
   const token = genererToken(utilisateur._id, utilisateur.role);
+  const refreshToken = genererRefreshToken(utilisateur._id);
 
   res.json({
     token,
+    refreshToken,
     utilisateur: utilisateur.toSafeObject(),
   });
+});
+
+// @desc   Déconnexion (Révocation du jeton JWT courant)
+// @route  POST /api/auth/deconnexion
+const deconnexion = asyncHandler(async (req, res) => {
+  const token = req.token;
+  if (token) {
+    try {
+      const decoded = jwt.decode(token);
+      const expireA = decoded && decoded.exp ? new Date(decoded.exp * 1000) : new Date(Date.now() + 24 * 3600 * 1000);
+      await TokenBlacklist.create({ token, expireA });
+    } catch (err) {
+      console.error('Erreur lors de la mise en liste noire du token:', err.message);
+    }
+  }
+  res.json({ message: 'Déconnexion réussie. Jeton révoqué.' });
+});
+
+// @desc   Rafraîchir le jeton d'accès avec un Refresh Token
+// @route  POST /api/auth/rafraichir-token
+const rafraichirToken = asyncHandler(async (req, res) => {
+  const { refreshToken } = req.body;
+  if (!refreshToken) {
+    res.status(400);
+    throw new Error('Refresh token obligatoire');
+  }
+
+  try {
+    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET);
+    if (decoded.type !== 'refresh') {
+      res.status(401);
+      throw new Error('Jeton invalide pour le rafraîchissement');
+    }
+
+    const utilisateur = await User.findById(decoded.id);
+    if (!utilisateur) {
+      res.status(401);
+      throw new Error('Utilisateur non trouvé');
+    }
+
+    const nouveauToken = genererToken(utilisateur._id, utilisateur.role);
+    const nouveauRefreshToken = genererRefreshToken(utilisateur._id);
+
+    res.json({
+      token: nouveauToken,
+      refreshToken: nouveauRefreshToken,
+    });
+  } catch (err) {
+    res.status(401);
+    throw new Error('Refresh token invalide ou expiré');
+  }
 });
 
 // @desc   Mot de passe oublié - envoie OTP reset
@@ -437,4 +536,6 @@ module.exports = {
   changerMotDePasse,
   monProfil,
   mettreAJourProfil,
+  deconnexion,
+  rafraichirToken,
 };

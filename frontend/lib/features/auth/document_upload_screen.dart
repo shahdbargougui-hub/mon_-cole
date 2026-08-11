@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../../shared/widgets/kids_icon.dart';
 
 /// Document requis pour le dossier d'inscription.
 class DocumentItem {
@@ -23,16 +25,11 @@ class DocumentItem {
   });
 }
 
-/// Écran A9 : Inscription Dossier & Téléversement de Documents.
-/// Gère la soumission des pièces justificatives catégorisées avec suivi d'état (Manquant, Envoyé, Validé).
+/// Écran A9 : Inscription Dossier avec Lottie Loading.json animation & Kids design.
 class DocumentUploadScreen extends StatefulWidget {
-  /// Callback appelé quand tous les documents sont téléversés et validés
   final VoidCallback onCompleted;
-
-  /// Callback retour
   final VoidCallback onBack;
 
-  /// Crée une instance de [DocumentUploadScreen].
   const DocumentUploadScreen({
     super.key,
     required this.onCompleted,
@@ -79,7 +76,6 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     ),
   ];
 
-  /// Simule le téléversement d'un fichier sélectionné.
   void _pickAndUploadDocument(DocumentItem doc) {
     setState(() {
       doc.status = 'envoye';
@@ -87,7 +83,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Document "${doc.title}" téléversé avec succès !')),
+      SnackBar(content: Text('Document "${doc.title}" téléversé avec succès ! 🎉')),
     );
   }
 
@@ -97,11 +93,20 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-          onPressed: widget.onBack,
+        leading: GestureDetector(
+          onTap: widget.onBack,
+          child: const Padding(
+            padding: EdgeInsets.all(8.0),
+            child: KidsIcon(
+              icon: Icons.arrow_back_ios_new_rounded,
+              size: 40,
+              iconSize: 18,
+              colorTheme: KidsIconTheme.purple,
+              isBubble: true,
+            ),
+          ),
         ),
-        title: Text('Dossier d\'Inscription', style: AppTextStyles.h2),
+        title: Text('Dossier d\'Inscription 📄', style: AppTextStyles.h2),
         centerTitle: true,
       ),
       body: Container(
@@ -115,8 +120,20 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
+                    /// Header Lottie Animation Loading.json
+                    Center(
+                      child: SizedBox(
+                        height: 100,
+                        child: Lottie.asset(
+                          'assets/lottie/Loading.json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
                     Text(
-                      'Pièces Justificatives 📁',
+                      'Pièces Justificatives 📁✨',
                       style: AppTextStyles.h1.copyWith(color: AppColors.brandPrimaryDark),
                     ),
                     const SizedBox(height: 6),
@@ -124,19 +141,17 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                       'Téléversez les documents requis pour finaliser l\'inscription scolaire.',
                       style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
-                    /// Cartes de documents
                     ..._documents.map((doc) => _buildDocumentCard(doc)),
                   ],
                 ),
               ),
 
-              /// Pied de page avec bouton d'action
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: PrimaryButton(
-                  label: 'Soumettre mon dossier',
+                  label: 'Soumettre mon dossier 🚀',
                   onPressed: widget.onCompleted,
                 ),
               ),
@@ -147,7 +162,6 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     );
   }
 
-  /// Construit la carte d'un document spécifique
   Widget _buildDocumentCard(DocumentItem doc) {
     StatusBadgeType badgeType;
     String badgeLabel;
@@ -176,21 +190,21 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [AppColors.cardShadow],
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [AppColors.cardShadow],
+        border: Border.all(color: const Color(0xFFE7E3F7), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.brandPrimary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.file_present_rounded, color: AppColors.brandPrimary),
+              const KidsIcon(
+                icon: Icons.file_present_rounded,
+                size: 44,
+                iconSize: 22,
+                colorTheme: KidsIconTheme.purple,
+                isBubble: true,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -220,13 +234,22 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                   style: AppTextStyles.caption,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.camera_alt_rounded, color: AppColors.brandPrimary),
-                onPressed: () => _pickAndUploadDocument(doc),
+              KidsIcon(
+                icon: Icons.camera_alt_rounded,
+                size: 40,
+                iconSize: 18,
+                colorTheme: KidsIconTheme.teal,
+                isBubble: true,
+                onTap: () => _pickAndUploadDocument(doc),
               ),
-              IconButton(
-                icon: const Icon(Icons.upload_file_rounded, color: AppColors.brandPrimary),
-                onPressed: () => _pickAndUploadDocument(doc),
+              const SizedBox(width: 8),
+              KidsIcon(
+                icon: Icons.upload_file_rounded,
+                size: 40,
+                iconSize: 18,
+                colorTheme: KidsIconTheme.blue,
+                isBubble: true,
+                onTap: () => _pickAndUploadDocument(doc),
               ),
             ],
           ),

@@ -54,19 +54,6 @@ class ParentTeachersListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.brandPrimaryDark),
-                onPressed: onBack,
-              )
-            : null,
-        title: Text('Mes Enseignants', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
         child: SafeArea(

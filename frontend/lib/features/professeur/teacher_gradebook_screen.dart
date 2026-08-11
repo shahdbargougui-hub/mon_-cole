@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../../shared/widgets/kids_icon.dart';
 
-/// Écran C5 : Carnet de Notes (Grade Entry / NotesScreen).
-/// Permet la saisie numérique des notes par élève, l'auto-sauvegarde et le verrouillage post-soumission.
+/// Écran C5 : Carnet de Notes (TeacherGradebookScreen) avec Lottie education (1).json & Kids design.
 class TeacherGradebookScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -21,53 +22,68 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
   bool _isSubmittedAndLocked = false;
 
   final List<Map<String, dynamic>> _gradeRows = [
-    {'name': 'Youssef Ben Ammar', 'controller': TextEditingController(text: '16.5')},
-    {'name': 'Amina Triki', 'controller': TextEditingController(text: '18.0')},
-    {'name': 'Mohamed Karray', 'controller': TextEditingController(text: '13.5')},
-    {'name': 'Sarra Dridi', 'controller': TextEditingController(text: '15.0')},
-    {'name': 'Omar Gharbi', 'controller': TextEditingController(text: '11.5')},
+    {'name': 'Youssef Ben Ammar', 'controller': TextEditingController(text: '16.5'), 'theme': KidsIconTheme.purple},
+    {'name': 'Amina Triki', 'controller': TextEditingController(text: '18.0'), 'theme': KidsIconTheme.pink},
+    {'name': 'Mohamed Karray', 'controller': TextEditingController(text: '13.5'), 'theme': KidsIconTheme.blue},
+    {'name': 'Sarra Dridi', 'controller': TextEditingController(text: '15.0'), 'theme': KidsIconTheme.green},
+    {'name': 'Omar Gharbi', 'controller': TextEditingController(text: '11.5'), 'theme': KidsIconTheme.orange},
   ];
 
-  /// Soumet définitivement le carnet de notes et verrouille la saisie.
   void _submitGrades() {
     setState(() => _isSubmittedAndLocked = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Notes soumises et verrouillées pour l\'administration.')),
+      const SnackBar(content: Text('Notes soumises et verrouillées pour l\'administration. 🎉')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Carnet de Notes', style: AppTextStyles.h2),
-        centerTitle: true,
-        actions: [
-          if (_isSubmittedAndLocked)
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: Icon(Icons.lock_rounded, color: AppColors.brandPrimaryDark),
-            ),
-        ],
-      ),
-      body: Container(
+    return Container(
         decoration: const BoxDecoration(
           gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
             children: [
+              /// Header Lottie Hero education (1).json
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [AppColors.cardShadow],
+                    border: Border.all(color: const Color(0xFFE7E3F7), width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Saisie des Notes 📝✨', style: AppTextStyles.h3.copyWith(color: AppColors.brandPrimaryDark)),
+                            const SizedBox(height: 4),
+                            Text('Saisis les moyennes de ta classe et valide le carnet.', style: AppTextStyles.caption),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 80,
+                        height: 80,
+                        child: Lottie.asset(
+                          'assets/lottie/education (1).json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               /// En-tête de sélection Trimestre & Statut
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: Row(
                   children: [
                     Expanded(
@@ -79,8 +95,14 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                         onChanged: _isSubmittedAndLocked
                             ? null
                             : (val) => setState(() => _selectedTrimestre = val!),
-                        decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: InputDecoration(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          filled: true,
+                          fillColor: AppColors.inputFill,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                       ),
                     ),
@@ -98,11 +120,11 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    const Icon(Icons.cloud_done_outlined, size: 16, color: AppColors.statusSuccess),
+                    const Icon(Icons.cloud_done_rounded, size: 18, color: AppColors.statusSuccess),
                     const SizedBox(width: 6),
                     Text(
-                      'Sauvegardé automatiquement à 14:32',
-                      style: AppTextStyles.caption.copyWith(color: AppColors.statusSuccess),
+                      'Sauvegardé automatiquement à 14:32 🟢',
+                      style: AppTextStyles.caption.copyWith(color: AppColors.statusSuccess, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -122,10 +144,12 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: AppColors.brandPrimary.withOpacity(0.12),
-                              child: Text('${index + 1}', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold)),
+                            KidsIcon(
+                              icon: Icons.person_rounded,
+                              size: 40,
+                              iconSize: 20,
+                              colorTheme: row['theme'] as KidsIconTheme,
+                              isBubble: true,
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -135,20 +159,24 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                               ),
                             ),
                             SizedBox(
-                              width: 80,
-                              height: 44,
+                              width: 90,
+                              height: 46,
                               child: TextField(
                                 controller: row['controller'],
                                 enabled: !_isSubmittedAndLocked,
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 textAlign: TextAlign.center,
-                                style: AppTextStyles.numeric.copyWith(fontWeight: FontWeight.bold),
+                                style: AppTextStyles.numeric.copyWith(fontWeight: FontWeight.bold, fontSize: 16),
                                 decoration: InputDecoration(
                                   suffixText: '/20',
-                                  suffixStyle: AppTextStyles.caption,
+                                  suffixStyle: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold),
                                   contentPadding: const EdgeInsets.symmetric(vertical: 8),
                                   filled: true,
                                   fillColor: _isSubmittedAndLocked ? Colors.grey.shade200 : AppColors.inputFill,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none,
+                                  ),
                                 ),
                               ),
                             ),
@@ -160,19 +188,17 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                 ),
               ),
 
-              /// Bouton de soumission / verrouillage
               if (!_isSubmittedAndLocked)
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: PrimaryButton(
-                    label: 'Soumettre et verrouiller les notes',
+                    label: 'Soumettre et verrouiller les notes 🚀',
                     onPressed: _submitGrades,
                   ),
                 ),
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

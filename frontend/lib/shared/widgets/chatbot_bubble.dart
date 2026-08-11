@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
+import 'kids_icon.dart';
 
 /// Statut / mode actuel de l'Assistant IA
 enum ChatbotMode { assistant, conseiller, antifraude }
@@ -11,7 +12,6 @@ class ChatbotBubble extends StatefulWidget {
   /// Mode initial de l'assistant (par défaut Assistant)
   final ChatbotMode initialMode;
 
-  /// Crée une instance de [ChatbotBubble].
   const ChatbotBubble({
     super.key,
     this.initialMode = ChatbotMode.assistant,
@@ -28,13 +28,13 @@ class _ChatbotBubbleState extends State<ChatbotBubble> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    // Micro-animation de flottement vertical perpétuel (±4px sine loop)
+    // Micro-animation de flottement vertical perpétuel (±5px sine loop)
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
+      duration: const Duration(milliseconds: 2200),
     )..repeat(reverse: true);
 
-    _floatAnimation = Tween<double>(begin: -4.0, end: 4.0).animate(
+    _floatAnimation = Tween<double>(begin: -5.0, end: 5.0).animate(
       CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
     );
   }
@@ -65,42 +65,13 @@ class _ChatbotBubbleState extends State<ChatbotBubble> with SingleTickerProvider
           child: child,
         );
       },
-      child: GestureDetector(
+      child: KidsIcon(
+        icon: Icons.smart_toy_rounded,
+        size: 58,
+        iconSize: 30,
+        colorTheme: KidsIconTheme.purple,
+        isBubble: true,
         onTap: () => _openChatPanel(context),
-        child: Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.brandPrimary,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.brandPrimary.withOpacity(0.4),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              )
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const Icon(Icons.smart_toy_rounded, color: Colors.white, size: 30),
-              Positioned(
-                right: 2,
-                top: 2,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.statusSuccess,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -120,11 +91,10 @@ class _ChatPanelSheetState extends State<_ChatPanelSheet> {
   final List<Map<String, String>> _messages = [
     {
       'sender': 'bot',
-      'text': 'Salut ! Je suis là pour t\'aider. Pose-moi une question sur l\'école ! 🤖'
+      'text': 'Salut ! Je suis ton assistant super intelligent. Pose-moi n\'importe quelle question sur ton école ! 🤖✨'
     }
   ];
 
-  /// Envoie le message saisi par l'utilisateur et simule la réponse automatique.
   void _sendMessage() {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
@@ -140,7 +110,7 @@ class _ChatPanelSheetState extends State<_ChatPanelSheet> {
       setState(() {
         _messages.add({
           'sender': 'bot',
-          'text': 'Bien reçu ! Voici la réponse automatique à votre demande concernant : "$text".'
+          'text': 'Super question ! Voici la réponse automatique concernant : "$text". 🚀'
         });
       });
     });
@@ -159,27 +129,29 @@ class _ChatPanelSheetState extends State<_ChatPanelSheet> {
           /// Poignée supérieure et en-tête
           const SizedBox(height: 12),
           Container(
-            width: 40,
-            height: 4,
+            width: 44,
+            height: 5,
             decoration: BoxDecoration(
               color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(3),
             ),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                CircleAvatar(
-                  backgroundColor: AppColors.brandPrimary.withOpacity(0.15),
-                  child: const Icon(Icons.smart_toy_rounded, color: AppColors.brandPrimary),
+                const KidsIcon(
+                  icon: Icons.smart_toy_rounded,
+                  size: 44,
+                  iconSize: 24,
+                  colorTheme: KidsIconTheme.purple,
                 ),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Assistant IA — Mon École', style: AppTextStyles.h3),
-                    Text('Toujours disponible', style: AppTextStyles.caption),
+                    Text('Assistant IA Kids 🤖', style: AppTextStyles.h3),
+                    Text('Toujours disponible pour t\'aider', style: AppTextStyles.caption),
                   ],
                 ),
                 const Spacer(),
@@ -206,8 +178,8 @@ class _ChatPanelSheetState extends State<_ChatPanelSheet> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isBot ? AppColors.inputFill : AppColors.brandPrimary,
-                      borderRadius: BorderRadius.circular(16),
+                      color: isBot ? AppColors.inputFill : const Color(0xFF8E44AD),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       msg['text']!,
@@ -234,15 +206,25 @@ class _ChatPanelSheetState extends State<_ChatPanelSheet> {
                 Expanded(
                   child: TextField(
                     controller: _inputController,
-                    decoration: const InputDecoration(
-                      hintText: 'Posez votre question...',
+                    decoration: InputDecoration(
+                      hintText: 'Pose ta question ici... 💬',
+                      filled: true,
+                      fillColor: AppColors.inputFill,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.send_rounded, color: AppColors.brandPrimary),
-                  onPressed: _sendMessage,
+                KidsIcon(
+                  icon: Icons.send_rounded,
+                  size: 48,
+                  iconSize: 20,
+                  colorTheme: KidsIconTheme.purple,
+                  isBubble: true,
+                  onTap: _sendMessage,
                 ),
               ],
             ),

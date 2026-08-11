@@ -33,34 +33,14 @@ class _TeacherClassesScreenState extends State<TeacherClassesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null || _selectedClass != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: () {
-                  if (_selectedClass != null) {
-                    setState(() => _selectedClass = null);
-                  } else if (widget.onBack != null) {
-                    widget.onBack!();
-                  }
-                },
-              )
-            : null,
-        title: Text(_selectedClass ?? 'Mes Classes', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
-      body: Container(
+    return Container(
         decoration: const BoxDecoration(
           gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: _selectedClass == null ? _buildClassList() : _buildStudentRoster(),
         ),
-      ),
-    );
+      );
   }
 
   /// Vue des cartes de classes

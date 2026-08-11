@@ -12,6 +12,7 @@ const Message       = require('../models/Message');
 const Alerte        = require('../models/Alerte');
 const Localisation  = require('../models/Localisation');
 const Notification  = require('../models/Notification');
+const Calendrier    = require('../models/Calendrier');
 
 const { analyserMessage, getMessageAvertissement, genererDescriptionAlerte } = require('../utils/antiFraud');
 const { verifierGeofencing, getPerimetreEcole, estDansPlageHoraire }         = require('../utils/geofencing');
@@ -121,13 +122,14 @@ const getNotes = asyncHandler(async (req, res) => {
     throw new Error('Accès non autorisé');
   }
 
-  // ── Vérification : toutes les matières de la classe ont-elles des notes ? ──
+  // ── Vérification : toutes les matières de la classe ont-elles été entièrement saisies ? ──
   if (trimestre && eleve.classe) {
     const matieresDeLaClasse = (eleve.classe.matieres || []).map(m => m.nom);
     const elevesDeLaClasse = await Eleve.find({ classe: eleve.classe._id, actif: true }).select('_id');
     const eleveIds = elevesDeLaClasse.map(e => e._id);
+    const totalEleves = eleveIds.length || 1;
 
-    // Pour chaque matière, vérifier qu'au moins un élève de la classe a une note
+    // Pour chaque matière, vérifier que l'ensemble des élèves de la classe possèdent une note
     const matieresNonSaisies = [];
     for (const nomMatiere of matieresDeLaClasse) {
       const count = await Note.countDocuments({
@@ -135,7 +137,7 @@ const getNotes = asyncHandler(async (req, res) => {
         matiere:   nomMatiere,
         trimestre: Number(trimestre),
       });
-      if (count === 0) matieresNonSaisies.push(nomMatiere);
+      if (count < totalEleves) matieresNonSaisies.push(nomMatiere);
     }
 
     const totalMatieres = matieresDeLaClasse.length || 1;
@@ -143,7 +145,7 @@ const getNotes = asyncHandler(async (req, res) => {
     const pourcentageSaisie = Math.round((matieresSaisies / totalMatieres) * 100);
 
     if (matieresNonSaisies.length > 0) {
-      // Pas encore 100% des notes saisies — masquage des notes et renvoi de isLocked: true
+      // Pas encore 100% des notes saisies pour tous les élèves — verrouillage
       return res.json({
         notes:              [],
         isLocked:           true,
@@ -728,6 +730,50 @@ const getProfesseurs = asyncHandler(async (req, res) => {
   res.json({ professeurs });
 });
 
+/**
+ * GET /api/parent/calendrier
+ * Récupère le calendrier de l'école (vacances, événements, réunions).
+ */
+const getCalendrier = asyncHandler(async (req, res) => {
+  const evenements = await Calendrier.find({ publie: true }).sort({ dateDebut: 1 });
+  res.json({ calendrier: evenements });
+});
+
+/**
+ * PUT /api/parent/enfants/:eleveId/geofencing
+ * Permet au parent de configurer un périmètre de sécurité GPS personnalisé pour son enfant.
+ */
+const definirPerimetreGeofencing = asyncHandler(async (req, res) => {
+  const parentId = req.utilisateur._id;
+  const { eleveId } = req.params;
+  const { latitude, longitude, rayonMetres } = req.body;
+
+  if (!latitude || !longitude || !rayonMetres) {
+    res.status(400);
+    throw new Error('latitude, longitude et rayonMetres sont obligatoires');
+  }
+
+  const eleve = await Eleve.findOne({ _id: eleveId, parents: parentId });
+  if (!eleve) {
+    res.status(403);
+    throw new Error('Élève introuvable ou non associé à votre compte');
+  }
+
+  let loc = await Localisation.findOne({ eleve: eleveId });
+  if (!loc) {
+    loc = new Localisation({ eleve: eleveId });
+  }
+
+  loc.perimetreEcole = {
+    latitude: Number(latitude),
+    longitude: Number(longitude),
+    rayonMetres: Number(rayonMetres),
+  };
+
+  await loc.save();
+  res.json({ message: 'Périmètre de sécurité GPS personnalisé enregistré', perimetre: loc.perimetreEcole });
+});
+
 module.exports = {
   getEnfants,
   switchEnfant,
@@ -745,4 +791,6 @@ module.exports = {
   getProfil,
   mettreAJourProfil,
   getProfesseurs,
+  getCalendrier,
+  definirPerimetreGeofencing,
 };

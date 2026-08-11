@@ -3,16 +3,17 @@ const router  = express.Router();
 const { protect, autoriser } = require('../middleware/authMiddleware');
 const {
   getStats,
-  getEleves, getEleve, creerEleve, modifierEleve, supprimerEleve, getDossierEleve,
+  getEleves, getEleve, creerEleve, modifierEleve, supprimerEleve, getDossierEleve, importMassifEleves,
   getClasses, getClasse, creerClasse, modifierClasse, supprimerClasse,
   setEmploiDuTemps, getEmploiDuTemps,
-  getProfesseurs, getProfesseur, modifierProfesseur,
-  getParents, getInscriptions, validerInscription, rejeterInscription,
+  getProfesseurs, getProfesseur, modifierProfesseur, supprimerProfesseur,
+  getParents, getInscriptions, validerInscription, rejeterInscription, envoyerEmailParent,
   getAbsencesProfesseurs, validerAbsenceProfesseur,
-  getAlertes, traiterAlerte,
+  getAlertes, traiterAlerte, avertirAlerteFraude,
   getAnnonces, creerAnnonce, supprimerAnnonce,
   getMessages, banirUtilisateur,
   getUtilisateurs, creerProfesseur, supprimerUtilisateur,
+  getReunions, creerReunion, modifierReunion, supprimerReunion,
 } = require('../controllers/adminController');
 
 // All admin routes require valid JWT + admin role
@@ -24,6 +25,7 @@ router.get('/stats', getStats);
 // ── Élèves ─────────────────────────────────────────────────────────────────
 router.get('/eleves',              getEleves);
 router.post('/eleves',             creerEleve);
+router.post('/eleves/import',      importMassifEleves);
 router.get('/eleves/:id',          getEleve);
 router.put('/eleves/:id',          modifierEleve);
 router.delete('/eleves/:id',       supprimerEleve);
@@ -43,9 +45,11 @@ router.get('/professeurs',         getProfesseurs);
 router.post('/professeurs',        creerProfesseur);
 router.get('/professeurs/:id',     getProfesseur);
 router.put('/professeurs/:id',     modifierProfesseur);
+router.delete('/professeurs/:id',  supprimerProfesseur);
 
 // ── Parents ────────────────────────────────────────────────────────────────
 router.get('/parents',             getParents);
+router.post('/parents/:id/email',  envoyerEmailParent);
 
 // ── Inscriptions ───────────────────────────────────────────────────────────
 router.get('/inscriptions',                       getInscriptions);
@@ -59,11 +63,18 @@ router.put('/absences-professeurs/:id/valider',   validerAbsenceProfesseur);
 // ── Alertes ────────────────────────────────────────────────────────────────
 router.get('/alertes',             getAlertes);
 router.put('/alertes/:id/traiter', traiterAlerte);
+router.put('/alertes/:id/avertir', avertirAlerteFraude);
 
 // ── Annonces ───────────────────────────────────────────────────────────────
 router.get('/annonces',            getAnnonces);
 router.post('/annonces',           creerAnnonce);
 router.delete('/annonces/:id',     supprimerAnnonce);
+
+// ── Réunions ───────────────────────────────────────────────────────────────
+router.get('/reunions',            getReunions);
+router.post('/reunions',           creerReunion);
+router.put('/reunions/:id',        modifierReunion);
+router.delete('/reunions/:id',     supprimerReunion);
 
 // ── Messagerie / Modération ────────────────────────────────────────────────
 router.get('/messages',            getMessages);

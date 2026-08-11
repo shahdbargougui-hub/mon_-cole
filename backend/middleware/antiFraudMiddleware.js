@@ -35,6 +35,11 @@ const analyserSuspicionCorruption = (req, res, next) => {
       req.body.isFlagged = true;
       req.body.analyseAntiFraude = resultatAnalyse;
       
+      // Placer en quarantaine si la sévérité est élevée ou critique
+      if (['high', 'critical'].includes(resultatAnalyse.severite)) {
+        req.body.isQuarantined = true;
+      }
+
       // Injecter le message d'avertissement si la sévérité est medium, high ou critical
       if (['medium', 'high', 'critical'].includes(resultatAnalyse.severite)) {
         req.body.avertissementSysteme = getMessageAvertissement();

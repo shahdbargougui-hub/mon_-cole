@@ -1,29 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/kids_icon.dart';
 
 /// Données d'un slide d'onboarding.
 class OnboardingSlide {
   final String title;
   final String description;
   final IconData icon;
+  final KidsIconTheme theme;
 
   const OnboardingSlide({
     required this.title,
     required this.description,
     required this.icon,
+    required this.theme,
   });
 }
 
-/// Écran A1 : Splash & Onboarding révisé avec animations dynamiques.
-/// Présente les fonctionnalités phares de l'application Mon École avec une mascotte 3D animée en lévitation continue (idle float) et transitions d'entrée.
+/// Écran A1 : Splash & Onboarding révisé avec Lottie astronaut animation et Kids design.
 class SplashScreen extends StatefulWidget {
-  /// Callback exécuté pour passer à l'écran de connexion
   final VoidCallback onFinish;
 
-  /// Crée une instance de [SplashScreen].
   const SplashScreen({
     super.key,
     required this.onFinish,
@@ -38,33 +39,34 @@ class _SplashScreenState extends State<SplashScreen>
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  /// Contrôleur d'animation pour le mouvement de lévitation de la mascotte
   late final AnimationController _floatController;
   late final Animation<double> _floatAnimation;
 
-  /// Contrôleur d'animation pour le fondu/zoom à chaque changement de slide
   late final AnimationController _entryController;
   late final Animation<double> _scaleAnimation;
   late final Animation<double> _fadeAnimation;
 
   final List<OnboardingSlide> _slides = const [
     OnboardingSlide(
-      title: 'Bienvenue sur Mon École 🎓',
+      title: 'Bienvenue sur Mon École 🎓✨',
       description:
-          'La plateforme intelligente qui simplifie la gestion scolaire pour parents, enseignants et direction.',
+          'La plateforme magique et ludique qui simplifie l\'école pour les enfants, parents et professeurs !',
       icon: Icons.school_rounded,
+      theme: KidsIconTheme.purple,
     ),
     OnboardingSlide(
-      title: 'Suivi en Temps Réel 📊',
+      title: 'aidez bingo a résolut les quiz 📊',
       description:
-          'Consultez les notes, l\'emploi du temps, la présence et le trajet de votre enfant instantanément.',
+          'Consultez les notes, l\'emploi du temps, la présence et le trajet du bus spatial en un clic !',
       icon: Icons.auto_graph_rounded,
+      theme: KidsIconTheme.blue,
     ),
     OnboardingSlide(
-      title: 'Communication Fluide 💬',
+      title: 'Communication Amusante 💬🎈',
       description:
-          'Échangez directement avec les professeurs et recevez des alertes instantanées en cas d\'urgence.',
+          'Échangez facilement avec les professeurs et restez informés des actualités de la classe.',
       icon: Icons.chat_bubble_outline_rounded,
+      theme: KidsIconTheme.pink,
     ),
   ];
 
@@ -72,7 +74,6 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    // Configuration de l'animation de lévitation continue (float up/down)
     _floatController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
@@ -85,7 +86,6 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // Configuration de l'animation d'entrée de slide (zoom & fondu)
     _entryController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
@@ -116,7 +116,6 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  /// Passe au slide suivant ou termine l'onboarding si on est sur le dernier slide.
   void _nextPage() {
     if (_currentPage < _slides.length - 1) {
       _pageController.nextPage(
@@ -138,7 +137,7 @@ class _SplashScreenState extends State<SplashScreen>
         child: SafeArea(
           child: Column(
             children: [
-              /// Bouton Ignorer (Skip)
+              /// Bouton Ignorer
               Align(
                 alignment: Alignment.topRight,
                 child: Padding(
@@ -150,14 +149,14 @@ class _SplashScreenState extends State<SplashScreen>
                       'Passer',
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.brandPrimaryDark,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
               ),
 
-              /// PageView principal avec animations d'entrée et de lévitation
+              /// PageView principal
               Expanded(
                 child: PageView.builder(
                   controller: _pageController,
@@ -170,11 +169,11 @@ class _SplashScreenState extends State<SplashScreen>
                   itemBuilder: (context, index) {
                     final slide = _slides[index];
                     return Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          /// Mascotte héroïque 3D avec lévitation (float) et fondu d'entrée
+                          /// Animation Lottie Astronaut & Mascot
                           AnimatedBuilder(
                             animation: _floatAnimation,
                             builder: (context, child) {
@@ -187,49 +186,38 @@ class _SplashScreenState extends State<SplashScreen>
                               opacity: _fadeAnimation,
                               child: ScaleTransition(
                                 scale: _scaleAnimation,
-                                child: Container(
-                                  width: 200,
-                                  height: 200,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [AppColors.cardShadow],
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: ClipOval(
-                                      child: Image.asset(
-                                        'assets/images/mascot_girl.png',
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (ctx, err, stack) =>
-                                            Center(
-                                          child: Icon(
-                                            slide.icon,
-                                            size: 84,
-                                            color: AppColors.brandPrimary,
-                                          ),
+                                child: SizedBox(
+                                  height: 220,
+                                  child: index == 0
+                                      ? Lottie.asset(
+                                          'assets/lottie/Cute astronaut floating with rocket on space cartoon.json',
+                                          fit: BoxFit.contain,
+                                        )
+                                      :index == 1 ? Lottie.asset(
+                                          'assets/lottie/appsavatar.json',  //
+                                          fit: BoxFit.contain,
+                                        ) : Lottie.asset(
+                                          'assets/lottie/Chemistry Class.json',
+                                          fit: BoxFit.contain,
                                         ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 36),
+                          ), ),
+                          const SizedBox(height: 28),
 
-                          /// Carte de présentation du slide avec animation d'entrée
+                          /// Carte slide Kids Style
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: ScaleTransition(
                               scale: _scaleAnimation,
                               child: Container(
                                 padding: const EdgeInsets.all(24),
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   color: AppColors.surfaceCard,
-                                  borderRadius:
-                                      BorderRadius.all(Radius.circular(24)),
-                                  boxShadow: [AppColors.cardShadow],
+                                  borderRadius: BorderRadius.circular(28),
+                                  boxShadow: const [AppColors.cardShadow],
+                                  border: Border.all(
+                                      color: const Color(0xFFE7E3F7), width: 1.5),
                                 ),
                                 child: Column(
                                   children: [
@@ -260,7 +248,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
 
-              /// Pager indicateur à ellipses glissantes et Bouton CTA à ressort
+              /// Pager & Bouton
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -271,8 +259,8 @@ class _SplashScreenState extends State<SplashScreen>
                       effect: const ExpandingDotsEffect(
                         activeDotColor: AppColors.brandPrimary,
                         dotColor: Color(0xFFDCD8F6),
-                        dotHeight: 10,
-                        dotWidth: 10,
+                        dotHeight: 12,
+                        dotWidth: 12,
                         expansionFactor: 3.2,
                         spacing: 8,
                       ),
@@ -280,8 +268,8 @@ class _SplashScreenState extends State<SplashScreen>
                     const SizedBox(height: 24),
                     PrimaryButton(
                       label: _currentPage == _slides.length - 1
-                          ? 'Commencer'
-                          : 'Continuer',
+                          ? 'C\'est parti ! 🚀'
+                          : 'Continuer ➜',
                       onPressed: _nextPage,
                     ),
                   ],

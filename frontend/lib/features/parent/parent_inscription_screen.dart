@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../../shared/widgets/kids_icon.dart';
 
 /// Pièce justificative du dossier d'inscription.
 class _DocumentRow extends StatelessWidget {
@@ -22,10 +24,12 @@ class _DocumentRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Icon(
-            isUploaded ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-            color: isUploaded ? AppColors.statusSuccess : AppColors.textSecondary,
-            size: 22,
+          KidsIcon(
+            icon: isUploaded ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            size: 32,
+            iconSize: 18,
+            colorTheme: isUploaded ? KidsIconTheme.green : KidsIconTheme.purple,
+            isBubble: true,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -34,16 +38,17 @@ class _DocumentRow extends StatelessWidget {
                   color: isUploaded
                       ? AppColors.textPrimary
                       : AppColors.textSecondary,
+                  fontWeight: isUploaded ? FontWeight.bold : FontWeight.normal,
                 )),
           ),
           GestureDetector(
             onTap: onUpload,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: isUploaded
-                    ? AppColors.statusSuccess.withOpacity(0.1)
-                    : AppColors.brandPrimary.withOpacity(0.1),
+                    ? AppColors.statusSuccess.withOpacity(0.15)
+                    : AppColors.brandPrimary.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -52,7 +57,7 @@ class _DocumentRow extends StatelessWidget {
                   color: isUploaded
                       ? AppColors.statusSuccess
                       : AppColors.brandPrimary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
@@ -63,9 +68,7 @@ class _DocumentRow extends StatelessWidget {
   }
 }
 
-/// Écran D11 : Dossier d'Inscription (ParentInscriptionScreen).
-/// Suivi complet du dossier d'inscription scolaire de l'enfant :
-/// état global, pièces justificatives à fournir, et actions de soumission.
+/// Écran D11 : Dossier d'Inscription (ParentInscriptionScreen) avec Lottie Back to school!.json & Kids design.
 class ParentInscriptionScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -77,10 +80,8 @@ class ParentInscriptionScreen extends StatefulWidget {
 }
 
 class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
-  // Statut global du dossier : 'en_attente', 'incomplet', 'valide'
   final String _dossierStatus = 'incomplet';
 
-  // Suivi de chaque pièce justificative
   final Map<String, bool> _documents = {
     'Acte de Naissance': true,
     'Photo d\'Identité': true,
@@ -89,20 +90,17 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
     'Justificatif de Domicile': true,
   };
 
-  /// Calcule le nombre de pièces déjà soumises.
   int get _uploadedCount =>
       _documents.values.where((v) => v).length;
 
-  /// Calcule le pourcentage de complétude du dossier.
   double get _completionRate =>
       _uploadedCount / _documents.length;
 
-  /// Simule le dépôt d'un document.
   void _simulateUpload(String docName) {
     setState(() => _documents[docName] = true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Document « $docName » chargé avec succès !'),
+        content: Text('Document « $docName » chargé avec succès ! 🎉'),
         backgroundColor: AppColors.statusSuccess,
       ),
     );
@@ -114,16 +112,24 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color.fromARGB(255, 15, 131, 226),
         elevation: 0,
         leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
+            ? GestureDetector(
+                onTap: widget.onBack,
+                child: const Padding(
+                  padding: EdgeInsets.all(8.0),
+                  child: KidsIcon(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    size: 40,
+                    iconSize: 18,
+                    colorTheme: KidsIconTheme.purple,
+                    isBubble: true,
+                  ),
+                ),
               )
             : null,
-        title: Text('Dossier d\'Inscription', style: AppTextStyles.h2),
+        title: Text('Dossier d\'Inscription 🎒', style: AppTextStyles.h2),
         centerTitle: true,
       ),
       body: Container(
@@ -133,6 +139,18 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              /// Lottie Animation Hero Back to school!.json
+              Center(
+                child: SizedBox(
+                  height: 140,
+                  child: Lottie.asset(
+                    'assets/lottie/Back to school!.json',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
               // Statut global avec progression
               CustomCard(
                 accentColor: statusConfig['color'] as Color,
@@ -145,7 +163,7 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Dossier de Youssef Ben Ammar',
+                              Text('Dossier de Youssef Ben Ammar 🌟',
                                   style: AppTextStyles.h3),
                               const SizedBox(height: 4),
                               Text('Classe : 5ème A • Année 2026-2027',
@@ -166,7 +184,7 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                         Text(
                           '$_uploadedCount / ${_documents.length} documents',
                           style: AppTextStyles.caption
-                              .copyWith(fontWeight: FontWeight.w600),
+                              .copyWith(fontWeight: FontWeight.bold),
                         ),
                         const Spacer(),
                         Text(
@@ -179,10 +197,10 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                     ),
                     const SizedBox(height: 8),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: _completionRate,
-                        minHeight: 8,
+                        minHeight: 10,
                         backgroundColor: AppColors.inputFill,
                         color: statusConfig['color'] as Color,
                       ),
@@ -193,7 +211,7 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
               const SizedBox(height: 24),
 
               // Section Pièces Justificatives
-              Text('Pièces Justificatives 📄',
+              Text('Pièces Justificatives 📄✨',
                   style: AppTextStyles.sectionTitle),
               const SizedBox(height: 12),
               CustomCard(
@@ -226,14 +244,12 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                 accentColor: AppColors.statusSuccess,
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusSuccess.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.payments_outlined,
-                          color: AppColors.statusSuccess, size: 26),
+                    const KidsIcon(
+                      icon: Icons.payments_rounded,
+                      size: 42,
+                      iconSize: 22,
+                      colorTheme: KidsIconTheme.green,
+                      isBubble: true,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -249,7 +265,7 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                       ),
                     ),
                     const StatusBadge(
-                      label: 'Payé',
+                      label: 'Payé ✓',
                       type: StatusBadgeType.success,
                     ),
                   ],
@@ -260,14 +276,12 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                 accentColor: AppColors.statusWarning,
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusWarning.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.payments_outlined,
-                          color: AppColors.statusWarning, size: 26),
+                    const KidsIcon(
+                      icon: Icons.payments_rounded,
+                      size: 42,
+                      iconSize: 22,
+                      colorTheme: KidsIconTheme.orange,
+                      isBubble: true,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -309,11 +323,11 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
                     minimumSize: const Size(double.infinity, 54),
                     backgroundColor: AppColors.statusSuccess,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                        borderRadius: BorderRadius.circular(20)),
                   ),
                   icon: const Icon(Icons.send_rounded, color: Colors.white),
                   label: Text(
-                    'Soumettre le Dossier Complet',
+                    'Soumettre le Dossier Complet 🚀',
                     style: AppTextStyles.button,
                   ),
                 ),
@@ -326,7 +340,6 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
     );
   }
 
-  /// Retourne la couleur et le libellé correspondant à l'état du dossier.
   Map<String, dynamic> _buildStatusConfig() {
     switch (_dossierStatus) {
       case 'valide':

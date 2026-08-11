@@ -1,0 +1,157 @@
+@startuml Diagramme_Cas_Utilisation_Global_Mon_Ecole
+
+' ==============================================================================
+' Title: Diagramme de Cas d'Utilisation Global - Application Mon École
+' Description: Ce diagramme regroupe l'ensemble des fonctionnalités et cas 
+' d'utilisation par rôle (Admin, Professeur, Parent, Élève, Système IA).
+' ==============================================================================
+
+' Configuration du style visuel
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing true
+skinparam Handwritten false
+
+' Palette de couleurs moderne
+skinparam actor {
+    BackgroundColor #E2E8F0
+    BorderColor #1E293B
+    FontSize 13
+    FontStyle bold
+}
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    ArrowColor #2563EB
+    FontSize 12
+}
+
+' Définition des Acteurs Principaux et Secondaires
+actor "Administrateur / Direction" as Admin #F87171
+actor "Professeur (Enseignant)" as Prof #FBBF24
+actor "Parent d'Élève" as Parent #34D399
+actor "Élève" as Eleve #60A5FA
+actor "Système IA & Modération" as IA #A78BFA
+
+' Périmètre du Système : Mon École
+rectangle "Plateforme Système - Mon École" {
+
+    ' --- PACKAGE 1: AUTHENTIFICATION & SÉCURITÉ ---
+    package "1. Authentification & Sécurité" {
+        usecase "S'authentifier (OTP / Mot de passe / Google OAuth)" as UC_Auth
+        usecase "Gérer la sécurité et réinitialiser le mot de passe" as UC_ResetPass
+    }
+
+    ' --- PACKAGE 2: ADMINISTRATION & PILOTAGE ---
+    package "2. Administration & Pilotage Établissement" {
+        usecase "Consulter le tableau de bord & statistiques globales" as UC_Dashboard
+        usecase "Gérer les élèves et fiches scolaires (CRUD)" as UC_GérerEleves
+        usecase "Gérer les professeurs et leurs matières" as UC_GérerProfs
+        usecase "Gérer les classes et emplois du temps" as UC_GérerClasses
+        usecase "Valider/Rejeter les dossiers d'inscription parents" as UC_ValiderInscr
+        usecase "Diffuser des annonces ciblées (Push & Socket.io)" as UC_Annonces
+        usecase "Traiter les alertes d'urgence et modération" as UC_GestionAlertes
+    }
+
+    ' --- PACKAGE 3: GESTION PÉDAGOGIQUE (ENSEIGNANT) ---
+    package "3. Gestion Pédagogique & Évaluations" {
+        usecase "Consulter son emploi du temps hebdomadaire" as UC_EDT_Prof
+        usecase "Mettre en ligne les cours et quiz (PDF/Docx/Vidéo)" as UC_GestionCours
+        usecase "Saisir et gérer les notes des élèves" as UC_SaisieNotes
+        usecase "Générer automatiquement les bulletins trimestriels" as UC_Bulletins
+        usecase "Pointer les absences et retards en classe" as UC_Absences
+        usecase "Déclencher une alerte d'urgence (Santé/Discipline)" as UC_AlerteUrgence
+    }
+
+    ' --- PACKAGE 4: SUIVI SCOLAIRE & SÉCURITÉ PARENT/ÉLÈVE ---
+    package "4. Suivi Scolaire & Géolocalisation" {
+        usecase "Basculer entre les profils de ses enfants" as UC_SwitchEnfant
+        usecase "Consulter le carnet de notes et relever bulletins PDF" as UC_ConsulterNotes
+        usecase "Suivre le relevé d'absences et justifications" as UC_ConsulterAbsences
+        usecase "Consulter et télécharger les cours & supports" as UC_TelechargerCours
+        usecase "Suivre la géolocalisation GPS & périmètre Geofence (200m)" as UC_GeoGPS
+    }
+
+    ' --- PACKAGE 5: COMMUNICATION & INTELLIGENCE ARTIFICIELLE ---
+    package "5. Communication & Modération Anti-Fraude" {
+        usecase "Échanger en messagerie privée (Parent <-> Prof)" as UC_Messagerie
+        usecase "Interagir avec le Chatbot d'assistance IA" as UC_Chatbot
+        usecase "Générer un soutien proactif parent (Conseils d'apprentissage)" as UC_SoutienIA
+        usecase "Analyse anti-corruption des messages (Mots-clés / ML)" as UC_ModerationIA
+        usecase "Recevoir des notifications en temps réel (Push/Email)" as UC_Notifs
+    }
+}
+
+' ==============================================================================
+' RELATIONS ACTEURS -> CAS D'UTILISATION
+' ==============================================================================
+
+' Authentification commune
+Admin --> UC_Auth
+Prof --> UC_Auth
+Parent --> UC_Auth
+Eleve --> UC_Auth
+
+Admin --> UC_ResetPass
+Prof --> UC_ResetPass
+Parent --> UC_ResetPass
+
+' Rôle: Administrateur
+Admin --> UC_Dashboard
+Admin --> UC_GérerEleves
+Admin --> UC_GérerProfs
+Admin --> UC_GérerClasses
+Admin --> UC_ValiderInscr
+Admin --> UC_Annonces
+Admin --> UC_GestionAlertes
+
+' Rôle: Professeur
+Prof --> UC_EDT_Prof
+Prof --> UC_GestionCours
+Prof --> UC_SaisieNotes
+Prof --> UC_Bulletins
+Prof --> UC_Absences
+Prof --> UC_AlerteUrgence
+Prof --> UC_Messagerie
+Prof --> UC_Chatbot
+
+' Rôle: Parent
+Parent --> UC_SwitchEnfant
+Parent --> UC_ConsulterNotes
+Parent --> UC_ConsulterAbsences
+Parent --> UC_TelechargerCours
+Parent --> UC_GeoGPS
+Parent --> UC_Messagerie
+Parent --> UC_Chatbot
+
+' Rôle: Élève
+Eleve --> UC_TelechargerCours
+Eleve --> UC_GeoGPS
+
+' Rôle: Système IA (Acteur secondaire / Système)
+IA --> UC_ModerationIA
+IA --> UC_SoutienIA
+IA --> UC_Chatbot
+
+' ==============================================================================
+' RELATIONS ET EXTENSIONS (INCLUDE / EXTEND)
+' ==============================================================================
+
+' La messagerie inclut systématiquement la modération anti-fraude par IA
+UC_Messagerie ..> UC_ModerationIA : <<include>>
+
+' La saisie de notes déclenche une notification et éventuellement un soutien proactif IA
+UC_SaisieNotes ..> UC_Notifs : <<include>>
+UC_SaisieNotes ..> UC_SoutienIA : <<extend>> \n(si mauvaise note)
+
+' Le pointage d'absence alerte les parents
+UC_Absences ..> UC_Notifs : <<include>>
+
+' L'alerte d'urgence est transmise à l'administrateur
+UC_AlerteUrgence ..> UC_GestionAlertes : <<include>>
+
+' La détection de corruption alerte l'administration
+UC_ModerationIA ..> UC_GestionAlertes : <<extend>> \n(si contenu suspect)
+
+@enduml

@@ -1,11 +1,40 @@
 const CLOUDFLARE_AI_URL = 'https://livescore.achourahmed709.workers.dev';
 
 /**
- * Appelle l'API Cloudflare Workers AI via fetch.
+ * Appelle l'API Google Gemini 1.5.
+ * @param {string} prompt
+ * @returns {Promise<string>}
+ */
+async function callGeminiAI(prompt) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }]
+      })
+    });
+    const data = await response.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    return reply || null;
+  } catch (error) {
+    console.error('❌ Erreur lors de l\'appel à Gemini AI :', error.message);
+    return null;
+  }
+}
+
+/**
+ * Appelle l'API IA (Gemini avec fallback sur Cloudflare Workers AI).
  * @param {string} prompt Le prompt formaté envoyé au modèle de langage.
  * @returns {Promise<string>} La réponse générée par l'IA.
  */
-async function callCloudflareAI(prompt) {
+async function callAI(prompt) {
+  const geminiResponse = await callGeminiAI(prompt);
+  if (geminiResponse) return geminiResponse;
+
   try {
     const response = await fetch(CLOUDFLARE_AI_URL, {
       method: 'POST',
@@ -18,6 +47,10 @@ async function callCloudflareAI(prompt) {
     console.error('❌ Erreur lors de l\'appel à Cloudflare AI :', error.message);
     return "Désolé, je rencontre des difficultés de connexion avec mon module d'intelligence artificielle.";
   }
+}
+
+async function callCloudflareAI(prompt) {
+  return callAI(prompt);
 }
 
 /**

@@ -1,150 +1,118 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/colors.dart';
-import '../../core/theme/text_styles.dart';
+import 'package:curved_navigation_bar/curved_navigation_bar.dart';
+import 'kids_icon.dart';
 
-/// Item de la barre de navigation flottante
+/// Item de la barre de navigation ludique pour enfants
 class CustomNavItem {
   final IconData icon;
   final String label;
+  final KidsIconTheme colorTheme;
 
-  const CustomNavItem({required this.icon, required this.label});
+  const CustomNavItem({
+    required this.icon,
+    required this.label,
+    this.colorTheme = KidsIconTheme.purple,
+  });
 }
 
-/// Barre de navigation inférieure flottante en forme de pilule (Floating Bottom Nav).
-/// Propose 4 items principaux et un bouton d'action central surélevé (FAB).
+/// Barre de navigation inférieure préconstruite (CurvedNavigationBar) style Kids.
+/// Intègre une animation fluide de vague, des couleurs vives et un style ludique.
 class CustomBottomNav extends StatelessWidget {
   /// Index de l'onglet actuellement actif
   final int currentIndex;
 
-  /// Callback lors du changement d'onglet (0 à 3)
+  /// Callback lors du changement d'onglet
   final ValueChanged<int> onTap;
 
-  /// Action sur le FAB central surélevé
-  final VoidCallback onFabTap;
+  /// Action optionnelle sur le bouton central
+  final VoidCallback? onFabTap;
 
-  /// Libellé du FAB central (ex: "Alerte", "Nouveau", "Chat")
-  final String fabLabel;
+  /// Libellé optionnel du bouton central
+  final String? fabLabel;
 
-  /// Icône du FAB central
-  final IconData fabIcon;
+  /// Icône optionnelle du bouton central
+  final IconData? fabIcon;
 
-  /// Couleur d'accent du FAB central (par défaut Orange CTA)
+  /// Couleur optionnelle
   final Color? fabColor;
 
-  /// Items de navigation (exactement 4)
+  /// Items de navigation
   final List<CustomNavItem> items;
 
-  /// Crée une instance de [CustomBottomNav].
   const CustomBottomNav({
     super.key,
     required this.currentIndex,
     required this.onTap,
-    required this.onFabTap,
-    required this.fabLabel,
-    required this.fabIcon,
+    this.onFabTap,
+    this.fabLabel,
+    this.fabIcon,
     this.fabColor,
     required this.items,
-  }) : assert(items.length == 4, "La barre de navigation requiert exactement 4 items.");
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.bottomCenter,
-      clipBehavior: Clip.none,
-      children: [
-        /// Barre flottante de fond (Pill container)
-        Container(
-          height: 64,
-          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: const [
-              BoxShadow(
-                color: Color.fromRGBO(90, 70, 180, 0.12),
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(0),
-              _buildNavItem(1),
-              const SizedBox(width: 48), // Espace réservé pour le FAB central
-              _buildNavItem(2),
-              _buildNavItem(3),
-            ],
-          ),
-        ),
+    final validIndex = currentIndex.clamp(0, items.isNotEmpty ? items.length - 1 : 0);
+    final activeItem = items.isNotEmpty ? items[validIndex] : null;
+    final activeColor = activeItem != null ? _getThemeColor(activeItem.colorTheme) : const Color(0xFF8E44AD);
 
-        /// Bouton central surélevé (FAB)
-        Positioned(
-          top: -12,
-          child: GestureDetector(
-            onTap: onFabTap,
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: fabColor != null
-                    ? null
-                    : AppColors.accentCtaGradient,
-                color: fabColor,
-                boxShadow: [
-                  BoxShadow(
-                    color: (fabColor ?? AppColors.accentCtaEnd).withOpacity(0.4),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Icon(fabIcon, color: Colors.white, size: 28),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6C5CE7).withOpacity(0.16),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
           ),
-        ),
-      ],
+        ],
+      ),
+      child: CurvedNavigationBar(
+        index: currentIndex,
+        height: 62,
+        color: const Color.fromARGB(255, 90, 144, 175),
+        buttonBackgroundColor: activeColor,
+        backgroundColor: Colors.transparent,
+        animationCurve: Curves.easeOutBack,
+        animationDuration: const Duration(milliseconds: 350),
+        items: items.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final item = entry.value;
+          final isSelected = idx == validIndex;
+
+          return Container(
+            padding: const EdgeInsets.all(4),
+            child: Icon(
+              item.icon,
+              size: isSelected ? 28 : 24,
+              color: isSelected ? Colors.white : _getThemeColor(item.colorTheme),
+            ),
+          );
+        }).toList(),
+        onTap: onTap,
+      ),
     );
   }
 
-  /// Construit un élément individuel de la barre de navigation
-  Widget _buildNavItem(int index) {
-    final item = items[index];
-    final isSelected = index == currentIndex;
 
-    return GestureDetector(
-      onTap: () => onTap(index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandPrimary.withOpacity(0.12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              item.icon,
-              size: 22,
-              color: isSelected ? AppColors.brandPrimary : AppColors.textSecondary,
-            ),
-            if (isSelected) ...[
-              const SizedBox(width: 6),
-              Text(
-                item.label,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.brandPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+
+  Color _getThemeColor(KidsIconTheme theme) {
+    switch (theme) {
+      case KidsIconTheme.purple:
+        return const Color(0xFF8E44AD);
+      case KidsIconTheme.pink:
+        return const Color(0xFFFF5252);
+      case KidsIconTheme.blue:
+        return const Color(0xFF2980B9);
+      case KidsIconTheme.orange:
+        return const Color(0xFFE67E22);
+      case KidsIconTheme.green:
+        return const Color(0xFF2ECC71);
+      case KidsIconTheme.yellow:
+        return const Color(0xFFF1C40F);
+      case KidsIconTheme.teal:
+        return const Color(0xFF1ABC9C);
+      case KidsIconTheme.red:
+        return const Color(0xFFE74C3C);
+    }
   }
 }

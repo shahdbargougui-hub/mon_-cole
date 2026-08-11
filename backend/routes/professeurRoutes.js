@@ -13,6 +13,8 @@ const {
   getAbsences, pointerAbsence, justifierAbsence,
   envoyerAlerte,
   getMessages, envoyerMessage,
+  declarerAbsenceProfesseur,
+  signalementDirecteur,
 } = require('../controllers/professeurController');
 
 const { analyserSuspicionCorruption } = require('../middleware/antiFraudMiddleware');
@@ -48,9 +50,11 @@ router.post('/bulletins/generer', genererBulletin);
 router.get('/absences',          getAbsences);
 router.post('/absences',         pointerAbsence);
 router.put('/absences/:id/justifier', justifierAbsence);
+router.post('/mon-absence',      uploadCours.single('justificatif'), declarerAbsenceProfesseur);
 
-// ─── Alertes & urgences ────────────────────────────────────────────────────────
+// ─── Alertes & urgences / Signalements ─────────────────────────────────────────
 router.post('/alertes',          envoyerAlerte);
+router.post('/signalement-directeur', signalementDirecteur);
 
 // ─── Messagerie sécurisée ──────────────────────────────────────────────────────
 router.get('/messages',          getMessages);

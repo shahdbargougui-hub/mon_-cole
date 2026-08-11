@@ -25,6 +25,7 @@ const messageSchema = new mongoose.Schema(
 
     // Modération anti-fraude
     signale:           { type: Boolean, default: false },
+    quarantaine:       { type: Boolean, default: false }, // retenu avant livraison si sévérité critique
     raisonSignalement: { type: String },
     motsClesDetectes:  [{ type: String }],
     alerteAdminEnvoyee: { type: Boolean, default: false },

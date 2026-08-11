@@ -21,6 +21,8 @@ const {
   getProfil,
   mettreAJourProfil,
   getProfesseurs,
+  getCalendrier,
+  definirPerimetreGeofencing,
 } = require('../controllers/parentController');
 
 const { analyserSuspicionCorruption } = require('../middleware/antiFraudMiddleware');
@@ -31,6 +33,9 @@ router.use(protect, autoriser('parent', 'admin'));
 // ─── Profil ────────────────────────────────────────────────────────────────────
 router.get('/profil',              getProfil);
 router.put('/profil',              uploadPhoto.single('photo'), mettreAJourProfil);
+
+// ─── Calendrier École ─────────────────────────────────────────────────────────
+router.get('/calendrier',          getCalendrier);
 
 // ─── Enfants ───────────────────────────────────────────────────────────────────
 router.get('/enfants',             getEnfants);
@@ -53,9 +58,10 @@ router.get('/enfants/:eleveId/bulletins/:bulletinId/pdf',      telechargerBullet
 router.get('/enfants/:eleveId/cours',                          getCours);
 router.get('/enfants/:eleveId/cours/:coursId/telecharger',     telechargerCours);
 
-// ─── Localisation GPS ─────────────────────────────────────────────────────────
+// ─── Localisation GPS & Geofencing ────────────────────────────────────────────
 router.get('/enfants/:eleveId/localisation',           getLocalisation);
 router.post('/enfants/:eleveId/localisation',          mettreAJourLocalisation);
+router.put('/enfants/:eleveId/geofencing',             definirPerimetreGeofencing);
 
 // ─── Professeurs de l'enfant ──────────────────────────────────────────────────
 router.get('/enfants/:eleveId/professeurs', getProfesseurs);

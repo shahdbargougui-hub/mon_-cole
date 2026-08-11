@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../../shared/widgets/kids_icon.dart';
 
 /// Modèle d'un support de cours disponible pour l'enfant.
 class CourseResource {
@@ -23,8 +25,7 @@ class CourseResource {
   });
 }
 
-/// Écran D5 : Bibliothèque de Cours Parent (ParentCoursesScreen).
-/// Affiche les supports de cours publiés par les enseignants : PDF, vidéos et exercices (filtrables).
+/// Écran D5 : Bibliothèque de Cours Parent (ParentCoursesScreen) avec Lottie Chemistry Class.json & Kids design.
 class ParentCoursesScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -41,7 +42,7 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
   final List<CourseResource> _resources = const [
     CourseResource(
       id: '1',
-      title: 'Chapitre 3 : Les Fractions et Décimaux',
+      title: 'Chapitre 3 : Les Fractions et Décimaux 📐',
       subject: 'Mathématiques • Mme. Ben Ali',
       type: 'pdf',
       date: '10 Oct 2026',
@@ -49,21 +50,21 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
     ),
     CourseResource(
       id: '2',
-      title: 'Vidéo : Géométrie dans l\'Espace',
+      title: 'Vidéo : Géométrie dans l\'Espace 🎥',
       subject: 'Géométrie • Mme. Ben Ali',
       type: 'video',
       date: '08 Oct 2026',
     ),
     CourseResource(
       id: '3',
-      title: 'Quiz Rapide : Équations du 1er Degré',
+      title: 'Quiz Rapide : Équations du 1er Degré ⚡',
       subject: 'Mathématiques • Mme. Ben Ali',
       type: 'quiz',
       date: '05 Oct 2026',
     ),
     CourseResource(
       id: '4',
-      title: 'Résumé du Chapitre 2 : La Photosynthèse',
+      title: 'Résumé du Chapitre 2 : La Photosynthèse 🧪',
       subject: 'Sciences • M. Mansour',
       type: 'pdf',
       date: '03 Oct 2026',
@@ -71,7 +72,6 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
     ),
   ];
 
-  /// Retourne les ressources filtrées selon le type sélectionné.
   List<CourseResource> get _filteredResources {
     if (_filterType == 'Tous') return _resources;
     final typeMap = {'PDF': 'pdf', 'Vidéo': 'video', 'Quiz': 'quiz'};
@@ -81,25 +81,49 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Bibliothèque de Cours', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
         child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              /// Header Hero Lottie Animation Chemistry Class.json
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [AppColors.cardShadow],
+                    border: Border.all(color: const Color(0xFFE7E3F7), width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Espace Sciences & Cours 🧪✨', style: AppTextStyles.h3.copyWith(color: AppColors.brandPrimaryDark)),
+                            const SizedBox(height: 4),
+                            Text('Explore les ressources interactives publiées par tes enseignants !', style: AppTextStyles.caption),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 90,
+                        height: 90,
+                        child: Lottie.asset(
+                          'assets/lottie/Chemistry Class.json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+
               // Filtres par type
               SizedBox(
                 height: 48,
@@ -118,12 +142,12 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 8),
+                            horizontal: 20, vertical: 8),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? AppColors.brandPrimaryDark
                               : AppColors.surfaceCard,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(24),
                           boxShadow: [if (isSelected) AppColors.cardShadow],
                         ),
                         child: Text(
@@ -153,43 +177,40 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
                   itemBuilder: (context, index) {
                     final res = _filteredResources[index];
                     IconData typeIcon;
-                    Color typeColor;
+                    KidsIconTheme theme;
 
                     switch (res.type) {
                       case 'video':
                         typeIcon = Icons.play_circle_fill_rounded;
-                        typeColor = AppColors.statusError;
+                        theme = KidsIconTheme.red;
                         break;
                       case 'quiz':
                         typeIcon = Icons.quiz_rounded;
-                        typeColor = AppColors.statusWarning;
+                        theme = KidsIconTheme.orange;
                         break;
                       default:
                         typeIcon = Icons.picture_as_pdf_rounded;
-                        typeColor = AppColors.roleTeacher;
+                        theme = KidsIconTheme.blue;
                     }
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: CustomCard(
-                        accentColor: typeColor,
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content:
-                                    Text('Ouverture de : ${res.title}')),
+                                    Text('Ouverture de : ${res.title} 🚀')),
                           );
                         },
                         child: Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: typeColor.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Icon(typeIcon,
-                                  color: typeColor, size: 28),
+                            KidsIcon(
+                              icon: typeIcon,
+                              size: 46,
+                              iconSize: 24,
+                              colorTheme: theme,
+                              isBubble: true,
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -208,7 +229,7 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
                                       ),
                                       if (res.isNew)
                                         const StatusBadge(
-                                            label: 'Nouveau',
+                                            label: 'Nouveau ✨',
                                             type: StatusBadgeType.success),
                                     ],
                                   ),
@@ -222,8 +243,13 @@ class _ParentCoursesScreenState extends State<ParentCoursesScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.download_rounded,
-                                color: AppColors.textSecondary, size: 20),
+                            const KidsIcon(
+                              icon: Icons.download_rounded,
+                              size: 34,
+                              iconSize: 18,
+                              colorTheme: KidsIconTheme.purple,
+                              isBubble: true,
+                            ),
                           ],
                         ),
                       ),

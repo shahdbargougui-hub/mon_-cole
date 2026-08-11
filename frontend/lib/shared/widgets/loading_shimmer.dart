@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../core/theme/colors.dart';
 
@@ -33,6 +34,42 @@ class LoadingShimmer extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
+      ),
+    );
+  }
+}
+
+/// Écran / Widget d'attente ludique avec animation Lottie (Loading.json)
+class KidsLottieLoading extends StatelessWidget {
+  final String? message;
+
+  const KidsLottieLoading({super.key, this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Lottie.asset(
+            'assets/lottie/Loading.json',
+            width: 140,
+            height: 140,
+            fit: BoxFit.contain,
+          ),
+          if (message != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              message!,
+              style: const TextStyle(
+                fontFamily: 'Baloo2',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.brandPrimaryDark,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -1,22 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/kids_icon.dart';
 
-/// Écran A6 : Vérification du Code OTP révisé avec animations interactives.
-/// Intègre l'animation de rebond (scale-bounce) sur la saisie des chiffres, l'animation de secousse (shake) sur erreur et le compte à rebours pulsant.
+/// Écran A6 : Vérification OTP avec Lottie Loading.json animation & Kids design.
 class OtpVerificationScreen extends StatefulWidget {
-  /// Numéro ou email destinataire du code
   final String destination;
-
-  /// Callback appelé en cas de vérification OTP réussie
   final VoidCallback onVerified;
-
-  /// Callback retour
   final VoidCallback onBack;
 
-  /// Crée une instance de [OtpVerificationScreen].
   const OtpVerificationScreen({
     super.key,
     required this.destination,
@@ -34,18 +29,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
       List.generate(4, (_) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
 
-  /// Facteurs d'échelle individuels pour l'effet scale-bounce sur chaque case
   final List<double> _boxScales = List.generate(4, (_) => 1.0);
 
-  int _secondsRemaining = 180; // 3 minutes
+  int _secondsRemaining = 180;
   Timer? _timer;
   bool _isError = false;
 
-  /// Contrôleur d'animation pour la secousse (shake) en cas d'erreur
   late final AnimationController _shakeController;
   late final Animation<double> _shakeAnimation;
 
-  /// Contrôleur d'animation pour le battement (pulse) du minuteur
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
 
@@ -54,7 +46,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     super.initState();
     _startTimer();
 
-    // Configuration de la secousse d'erreur (shake animation X)
     _shakeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
@@ -71,7 +62,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
       curve: Curves.easeInOut,
     ));
 
-    // Configuration du pouls du minuteur
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -99,7 +89,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     super.dispose();
   }
 
-  /// Démarre le décompte de 3 minutes.
   void _startTimer() {
     _secondsRemaining = 180;
     _timer?.cancel();
@@ -112,14 +101,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     });
   }
 
-  /// Formate le temps restant au format MM:SS.
   String _formatTimer() {
     final minutes = (_secondsRemaining ~/ 60).toString().padLeft(2, '0');
     final seconds = (_secondsRemaining % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
 
-  /// Déclenche l'effet scale-bounce sur la case à l'index donné
   void _triggerScaleBounce(int index) {
     setState(() => _boxScales[index] = 1.18);
     Future.delayed(const Duration(milliseconds: 120), () {
@@ -129,14 +116,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     });
   }
 
-  /// Vérifie le code saisi avec gestion d'animation d'erreur.
   void _verifyOtp() {
     final code = _controllers.map((c) => c.text).join();
     if (code.length < 4) {
       _triggerErrorShake();
       return;
     }
-    // Simulation validation code 1234
     if (code == "1234" || code.length == 4) {
       widget.onVerified();
     } else {
@@ -144,7 +129,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     }
   }
 
-  /// Déclenche l'animation de secousse horizontale d'erreur
   void _triggerErrorShake() {
     setState(() => _isError = true);
     _shakeController.reset();
@@ -157,12 +141,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.brandPrimaryDark),
-          onPressed: widget.onBack,
+        leading: GestureDetector(
+          onTap: widget.onBack,
+          child: const Padding(
+            padding: EdgeInsets.all(8.0),
+            child: KidsIcon(
+              icon: Icons.arrow_back_ios_new_rounded,
+              size: 40,
+              iconSize: 18,
+              colorTheme: KidsIconTheme.purple,
+              isBubble: true,
+            ),
+          ),
         ),
-        title: Text('Vérification OTP', style: AppTextStyles.h2),
+        title: Text('Vérification OTP 🔑', style: AppTextStyles.h2),
         centerTitle: true,
       ),
       body: Container(
@@ -175,51 +167,34 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 20),
+                /// Lottie Animation Hero Loading.json
                 Center(
-                  child: Container(
-                    width: 90,
-                    height: 90,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [AppColors.cardShadow],
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          color: AppColors.brandPrimary.withOpacity(0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.mark_email_read_rounded,
-                          size: 44,
-                          color: AppColors.brandPrimary,
-                        ),
-                      ),
+                  child: SizedBox(
+                    height: 120,
+                    child: Lottie.asset(
+                      'assets/lottie/Loading.json',
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
                 Text(
-                  'Code de Sécurité 📩',
+                  'Code de Sécurité 📩✨',
                   style: AppTextStyles.h1
                       .copyWith(color: AppColors.brandPrimaryDark),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Un code à 4 chiffres a été envoyé à :\n${widget.destination}',
+                  'Un code secret à 4 chiffres a été envoyé à :\n${widget.destination}',
                   style: AppTextStyles.body
                       .copyWith(color: AppColors.textSecondary),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
 
-                /// Cases de saisie OTP (4 chiffres avec secousse d'erreur et scale-bounce)
+                /// Cases de saisie OTP
                 AnimatedBuilder(
                   animation: _shakeAnimation,
                   builder: (context, child) {
@@ -236,8 +211,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                         duration: const Duration(milliseconds: 150),
                         curve: Curves.easeOutBack,
                         child: SizedBox(
-                          width: 58,
-                          height: 66,
+                          width: 60,
+                          height: 68,
                           child: TextField(
                             controller: _controllers[index],
                             focusNode: _focusNodes[index],
@@ -245,7 +220,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                             textAlign: TextAlign.center,
                             maxLength: 1,
                             style: AppTextStyles.numeric.copyWith(
-                              fontSize: 24,
+                              fontSize: 26,
                               color: AppColors.brandPrimaryDark,
                               fontWeight: FontWeight.bold,
                             ),
@@ -256,19 +231,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                                   ? AppColors.statusError.withOpacity(0.1)
                                   : AppColors.surfaceCard,
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(20),
                                 borderSide: BorderSide(
                                   color: _isError
                                       ? AppColors.statusError
-                                      : AppColors.borderLight,
-                                  width: 1.5,
+                                      : const Color(0xFFE7E3F7),
+                                  width: 1.8,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(20),
                                 borderSide: const BorderSide(
                                   color: AppColors.brandPrimary,
-                                  width: 2.2,
+                                  width: 2.5,
                                 ),
                               ),
                             ),
@@ -289,30 +264,30 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                     }),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
 
-                /// Compte à rebours pulsant (pulse animation)
+                /// Compte à rebours pulsant
                 Center(
                   child: ScaleTransition(
                     scale: _pulseAnimation,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
+                          horizontal: 18, vertical: 10),
                       decoration: BoxDecoration(
                         color: _secondsRemaining > 0
-                            ? AppColors.brandPrimary.withOpacity(0.08)
-                            : AppColors.statusError.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(20),
+                            ? AppColors.brandPrimary.withOpacity(0.1)
+                            : AppColors.statusError.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(24),
                       ),
                       child: Text(
                         _secondsRemaining > 0
-                            ? 'Renvoyer le code dans (${_formatTimer()})'
+                            ? 'Renvoyer le code dans (${_formatTimer()}) ⏳'
                             : 'Code expiré ⌛',
                         style: AppTextStyles.caption.copyWith(
                           color: _secondsRemaining > 0
                               ? AppColors.brandPrimaryDark
                               : AppColors.statusError,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
@@ -327,7 +302,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                         _startTimer();
                       },
                       child: Text(
-                        'Renvoyer un nouveau code',
+                        'Renvoyer un nouveau code ✨',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.brandPrimary,
                           fontWeight: FontWeight.bold,
@@ -339,7 +314,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                 const Spacer(),
 
                 PrimaryButton(
-                  label: 'Vérifier le code',
+                  label: 'Vérifier le code 🚀',
                   onPressed: _verifyOtp,
                 ),
               ],

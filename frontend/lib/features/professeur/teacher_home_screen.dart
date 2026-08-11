@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../../shared/widgets/kids_icon.dart';
 
-/// Écran C1 : Accueil Enseignant (Home).
-/// Tableau de bord principal pour l'enseignant incluant le prochain cours, le compte à rebours et la grille d'actions rapides.
+/// Écran C1 : Accueil Enseignant — contenu uniquement, sans Scaffold ni nav.
+/// Le TeacherMainShell fournit le Scaffold et la bottom nav globale.
 class TeacherHomeScreen extends StatelessWidget {
-  /// Nom de l'enseignant
   final String teacherName;
-
-  /// Navigation vers une section spécifique (0=Planning, 1=Classes, 2=Cours, 3=Notes, 4=Absences, 5=Alerte)
   final Function(int sectionIndex) onNavigateToSection;
 
-  /// Crée une instance de [TeacherHomeScreen].
   const TeacherHomeScreen({
     super.key,
     this.teacherName = "Mme. Salma Ben Ali",
@@ -22,197 +20,281 @@ class TeacherHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              /// En-tête de bienvenue
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.roleTeacher.withOpacity(0.2),
-                    child: const Icon(Icons.person_rounded, color: AppColors.roleTeacher, size: 30),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColors.backgroundGradient,
+      ),
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 20, left: 20, right: 20, top: 12),
+          children: [
+            // ── En-tête de bienvenue ──────────────────────────────────
+            Row(
+              children: [
+                const KidsIcon(
+                  icon: Icons.travel_explore_rounded,
+                  size: 52,
+                  iconSize: 28,
+                  colorTheme: KidsIconTheme.blue,
+                  isBubble: true,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bonjour Enseignante 👩‍🏫✨',
+                        style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        teacherName,
+                        style: AppTextStyles.h2.copyWith(color: AppColors.brandPrimaryDark),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 14),
+                ),
+                
+                GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, '/'),
+                  child: KidsIcon.profile(size: 44, iconSize: 22)),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // ── Bannière Lottie Hero ──────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2980B9), Color(0xFF4FACFE)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x402980B9),
+                    blurRadius: 18,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Bonjour 👋', style: AppTextStyles.caption),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.25),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'Espace Enseignant 📚',
+                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
-                          teacherName,
-                          style: AppTextStyles.h2.copyWith(color: AppColors.brandPrimaryDark),
+                          'Prête pour les cours !',
+                          style: AppTextStyles.h2.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Gère tes classes et tes élèves facilement 🎉',
+                          style: AppTextStyles.caption.copyWith(color: Colors.white.withOpacity(0.9)),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.notifications_none_rounded, color: AppColors.brandPrimaryDark),
-                    onPressed: () {},
+                  SizedBox(
+                    width: 100,
+                    height: 100,
+                    child: Lottie.asset('assets/lottie/education.json', fit: BoxFit.contain),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 18),
 
-              /// Carte "Prochain cours" avec compte à rebours
-              CustomCard(
-                accentColor: AppColors.roleTeacher,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const StatusBadge(
-                          label: 'PROCHAIN COURS EN 25 MIN',
-                          type: StatusBadgeType.info,
-                        ),
-                        Text('09:00 - 10:30', style: AppTextStyles.numeric.copyWith(fontSize: 14)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text('Mathématiques — Classe 5ème A', style: AppTextStyles.h2),
-                    const SizedBox(height: 4),
-                    Text('Salle 12 • Salle de Géométrie', style: AppTextStyles.caption),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () => onNavigateToSection(4), // Appel d'appel
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.roleTeacher,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 18),
-                          label: Text('Faire l\'appel', style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontSize: 13)),
-                        ),
-                        const SizedBox(width: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => onNavigateToSection(3), // Carnet de notes
-                          style: OutlinedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          icon: const Icon(Icons.edit_note_rounded, size: 18),
-                          label: const Text('Saisir notes'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              /// Bannière d'annonce importante
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.statusWarning.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.statusWarning, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.campaign_rounded, color: AppColors.statusWarning, size: 28),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Conseil de classe du 1er Trimestre', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                          Text('Prévu ce vendredi à 14:00 en salle des profs.', style: AppTextStyles.caption),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              /// Grille d'actions rapides (Cours, Notes, Absences, Alerte)
-              Text('Actions Rapides ⚡', style: AppTextStyles.h2.copyWith(color: AppColors.brandPrimaryDark)),
-              const SizedBox(height: 14),
-
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 1.3,
+            // ── Carte Prochain cours ──────────────────────────────────
+            CustomCard(
+              accentColor: AppColors.roleTeacher,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildQuickActionCard(
-                    icon: Icons.menu_book_rounded,
-                    title: 'Gestion Cours',
-                    subtitle: '4 cours publiés',
-                    color: AppColors.roleTeacher,
-                    onTap: () => onNavigateToSection(2),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const StatusBadge(
+                        label: 'PROCHAIN COURS EN 25 MIN',
+                        type: StatusBadgeType.info,
+                      ),
+                      Text('09:00 - 10:30', style: AppTextStyles.numeric.copyWith(fontSize: 14)),
+                    ],
                   ),
-                  _buildQuickActionCard(
-                    icon: Icons.grade_rounded,
-                    title: 'Carnet de Notes',
-                    subtitle: 'Saisie trimestre',
-                    color: AppColors.brandPrimary,
-                    onTap: () => onNavigateToSection(3),
-                  ),
-                  _buildQuickActionCard(
-                    icon: Icons.check_box_outlined,
-                    title: 'Appel Absences',
-                    subtitle: '24 élèves présents',
-                    color: AppColors.statusSuccess,
-                    onTap: () => onNavigateToSection(4),
-                  ),
-                  _buildQuickActionCard(
-                    icon: Icons.warning_amber_rounded,
-                    title: 'Alerte Urgence',
-                    subtitle: 'Signaler direction',
-                    color: AppColors.statusError,
-                    onTap: () => onNavigateToSection(5),
+                  const SizedBox(height: 12),
+                  Text('Mathématiques — Classe 5ème A 📐', style: AppTextStyles.h2),
+                  const SizedBox(height: 4),
+                  Text('Salle 12 • Salle de Géométrie', style: AppTextStyles.caption),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => onNavigateToSection(7),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.roleTeacher,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        ),
+                        icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 18),
+                        label: Text(
+                          'Faire l\'appel',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => onNavigateToSection(4),
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        ),
+                        icon: const Icon(Icons.edit_note_rounded, size: 18),
+                        label: const Text('Saisir notes'),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+
+            // ── Bannière annonce ──────────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.statusWarning.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppColors.statusWarning, width: 1.5),
+              ),
+              child: const Row(
+                children: [
+                  KidsIcon(
+                    icon: Icons.campaign_rounded,
+                    size: 44,
+                    iconSize: 22,
+                    colorTheme: KidsIconTheme.orange,
+                    isBubble: true,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Conseil de classe du 1er Trimestre 📢',
+                        ),
+                        Text(
+                          'Prévu ce vendredi à 14:00 en salle des profs.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // ── Grille actions rapides ────────────────────────────────
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+              childAspectRatio: 1.25,
+              children: [
+                _QuickActionCard(
+                  icon: Icons.fact_check_rounded,
+                  title: 'Appel Absences',
+                  subtitle: '24 élèves présents',
+                  theme: KidsIconTheme.green,
+                  onTap: () => onNavigateToSection(7),
+                ),
+                _QuickActionCard(
+                  icon: Icons.edit_note_rounded,
+                  title: 'Carnet de Notes',
+                  subtitle: 'Saisie trimestre',
+                  theme: KidsIconTheme.yellow,
+                  onTap: () => onNavigateToSection(4),
+                ),
+                _QuickActionCard(
+                  icon: Icons.menu_book_rounded,
+                  title: 'Gestion Cours',
+                  subtitle: '4 cours publiés',
+                  theme: KidsIconTheme.blue,
+                  onTap: () => onNavigateToSection(3),
+                ),
+                _QuickActionCard(
+                  icon: Icons.warning_amber_rounded,
+                  title: 'Alerte Urgence',
+                  subtitle: 'Signaler direction',
+                  theme: KidsIconTheme.red,
+                  onTap: () => onNavigateToSection(5),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildQuickActionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
+// ── Private helper widget ─────────────────────────────────────────────────────
+class _QuickActionCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final KidsIconTheme theme;
+  final VoidCallback onTap;
+
+  const _QuickActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.theme,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [AppColors.cardShadow],
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [AppColors.cardShadow],
+          border: Border.all(color: const Color(0xFFE7E3F7), width: 1.2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 24),
-            ),
+            KidsIcon(icon: icon, size: 42, iconSize: 20, colorTheme: theme),
             const Spacer(),
-            Text(title, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold, fontSize: 14)),
+            Text(
+              title,
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.brandPrimaryDark),
+            ),
             Text(subtitle, style: AppTextStyles.caption.copyWith(fontSize: 11)),
           ],
         ),

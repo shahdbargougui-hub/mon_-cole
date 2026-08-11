@@ -28,54 +28,41 @@ class ParentChildDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: onBack != null
-              ? IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                      color: AppColors.brandPrimaryDark),
-                  onPressed: onBack,
-                )
-              : null,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(childName, style: AppTextStyles.h2),
-              Text(childClass,
-                  style: AppTextStyles.caption
-                      .copyWith(color: AppColors.textSecondary)),
-            ],
+      child: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            child: TabBar(
+              labelStyle: AppTextStyles.bodyMedium
+                  .copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+              unselectedLabelStyle:
+                  AppTextStyles.bodyMedium.copyWith(fontSize: 13),
+              labelColor: AppColors.brandPrimary,
+              unselectedLabelColor: AppColors.textSecondary,
+              indicatorColor: AppColors.brandPrimary,
+              indicatorWeight: 3,
+              tabs: const [
+                Tab(text: 'Résumé'),
+                Tab(text: 'Absences'),
+                Tab(text: 'Matières'),
+              ],
+            ),
           ),
-          bottom: TabBar(
-            labelStyle: AppTextStyles.bodyMedium
-                .copyWith(fontWeight: FontWeight.w600, fontSize: 13),
-            unselectedLabelStyle:
-                AppTextStyles.bodyMedium.copyWith(fontSize: 13),
-            labelColor: AppColors.brandPrimary,
-            unselectedLabelColor: AppColors.textSecondary,
-            indicatorColor: AppColors.brandPrimary,
-            indicatorWeight: 3,
-            tabs: const [
-              Tab(text: 'Résumé'),
-              Tab(text: 'Absences'),
-              Tab(text: 'Matières'),
-            ],
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: AppColors.backgroundGradient,
+              ),
+              child: TabBarView(
+                children: [
+                  _buildSummaryTab(),
+                  _buildAbsencesTab(),
+                  _buildSubjectsTab(),
+                ],
+              ),
+            ),
           ),
-        ),
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: AppColors.backgroundGradient,
-          ),
-          child: TabBarView(
-            children: [
-              _buildSummaryTab(),
-              _buildAbsencesTab(),
-              _buildSubjectsTab(),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

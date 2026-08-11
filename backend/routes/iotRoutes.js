@@ -15,9 +15,15 @@ const {
 // ════════════════════════════════════════════════════════════════════════════
 const iotAuth = (req, res, next) => {
   const key = req.headers['x-iot-key'];
-  const serverKey = process.env.IOT_API_KEY || 'mon-ecole-iot-default-key-2024';
+  const serverKey = process.env.IOT_API_KEY;
 
-  if (!key || key !== serverKey) {
+  if (!serverKey && process.env.NODE_ENV === 'production') {
+    return res.status(500).json({ message: 'Erreur de configuration serveur : IOT_API_KEY non définie.' });
+  }
+
+  const expectedKey = serverKey || 'mon-ecole-iot-default-key-2024';
+
+  if (!key || key !== expectedKey) {
     return res.status(401).json({ message: 'Clé IoT invalide ou manquante. Ajoutez le header X-IOT-KEY.' });
   }
   next();

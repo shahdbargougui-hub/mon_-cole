@@ -71,37 +71,6 @@ class _ParentMessagesScreenState extends State<ParentMessagesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: (widget.onBack != null || _openThread != null)
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.brandPrimaryDark),
-                onPressed: () {
-                  if (_openThread != null) {
-                    setState(() => _openThread = null);
-                  } else {
-                    widget.onBack?.call();
-                  }
-                },
-              )
-            : null,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_openThread ?? 'Messagerie', style: AppTextStyles.h2),
-            const SizedBox(width: 6),
-            // Bouclier de modération IA
-            const Tooltip(
-              message: 'Modération IA Anti-Fraude Active',
-              child: Icon(Icons.shield_outlined,
-                  color: AppColors.brandPrimary, size: 20),
-            ),
-          ],
-        ),
-        centerTitle: true,
-      ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
         child: SafeArea(

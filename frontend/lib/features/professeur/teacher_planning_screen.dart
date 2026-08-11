@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
+import '../../shared/widgets/kids_icon.dart';
 
 /// Structure d'un créneau de cours.
 class ScheduleSlot {
@@ -9,19 +11,18 @@ class ScheduleSlot {
   final String subject;
   final String classe;
   final String room;
-  final Color color;
+  final KidsIconTheme theme;
 
   const ScheduleSlot({
     required this.time,
     required this.subject,
     required this.classe,
     required this.room,
-    required this.color,
+    required this.theme,
   });
 }
 
-/// Écran C2 : Planning Enseignant (PlanningProfScreen).
-/// Vue calendrier hebdomadaire sur 7 jours avec créneaux de cours et alertes de modification par l'administration.
+/// Écran C2 : Planning Enseignant (TeacherPlanningScreen) avec Lottie Learn.json & Kids design.
 class TeacherPlanningScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -32,72 +33,101 @@ class TeacherPlanningScreen extends StatefulWidget {
 }
 
 class _TeacherPlanningScreenState extends State<TeacherPlanningScreen> {
-  int _selectedDayIndex = 0; // 0 = Lundi, 1 = Mardi, ...
+  int _selectedDayIndex = 0;
   final List<String> _days = ['Lun 12', 'Mar 13', 'Mer 14', 'Jeu 15', 'Ven 16', 'Sam 17'];
 
   final List<ScheduleSlot> _mondaySchedule = const [
     ScheduleSlot(
       time: '08:00 - 09:30',
-      subject: 'Mathématiques',
+      subject: 'Mathématiques 📐',
       classe: '5ème A',
       room: 'Salle 12',
-      color: AppColors.roleTeacher,
+      theme: KidsIconTheme.purple,
     ),
     ScheduleSlot(
       time: '10:00 - 11:30',
-      subject: 'Géométrie',
+      subject: 'Géométrie 📐',
       classe: '6ème B',
       room: 'Salle 14',
-      color: AppColors.brandPrimary,
+      theme: KidsIconTheme.blue,
     ),
     ScheduleSlot(
       time: '14:00 - 15:30',
-      subject: 'Soutien Scolaire',
+      subject: 'Soutien Scolaire 💡',
       classe: '4ème C',
       room: 'Salle Info',
-      color: AppColors.statusSuccess,
+      theme: KidsIconTheme.green,
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Mon Emploi du Temps', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
-      body: Container(
+    return Container(
         decoration: const BoxDecoration(
           gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
             children: [
-              /// Alerte administrative en cas de modification
+              /// Header Hero Lottie Animation Learn.json
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [AppColors.cardShadow],
+                    border: Border.all(color: const Color(0xFFE7E3F7), width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Planning de la Semaine 🗓️✨', style: AppTextStyles.h3.copyWith(color: AppColors.brandPrimaryDark)),
+                            const SizedBox(height: 4),
+                            Text('Consulte ton emploi du temps et gère tes séances.', style: AppTextStyles.caption),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 80,
+                        height: 80,
+                        child: Lottie.asset(
+                          'assets/lottie/Learn.json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              /// Alerte administrative
               Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   color: AppColors.statusInfo.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.statusInfo),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.statusInfo, width: 1.5),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.statusInfo, size: 20),
-                    const SizedBox(width: 8),
+                    const KidsIcon(
+                      icon: Icons.info_outline_rounded,
+                      size: 32,
+                      iconSize: 18,
+                      colorTheme: KidsIconTheme.blue,
+                      isBubble: true,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Emploi du temps mis à jour le 10 Octobre par la direction.',
-                        style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary),
+                        style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ],
@@ -106,7 +136,7 @@ class _TeacherPlanningScreenState extends State<TeacherPlanningScreen> {
 
               /// Barre de sélection des jours
               SizedBox(
-                height: 60,
+                height: 56,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -118,10 +148,10 @@ class _TeacherPlanningScreenState extends State<TeacherPlanningScreen> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                         decoration: BoxDecoration(
                           color: isSelected ? AppColors.brandPrimaryDark : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(20),
                           boxShadow: [if (isSelected) AppColors.cardShadow],
                         ),
                         child: Center(
@@ -149,13 +179,12 @@ class _TeacherPlanningScreenState extends State<TeacherPlanningScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16),
                       child: CustomCard(
-                        accentColor: slot.color,
                         child: Row(
                           children: [
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(slot.time, style: AppTextStyles.numeric.copyWith(fontSize: 13, color: AppColors.textSecondary)),
+                                Text(slot.time, style: AppTextStyles.numeric.copyWith(fontSize: 13, color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 6),
                                 Text(slot.subject, style: AppTextStyles.h3),
                                 const SizedBox(height: 2),
@@ -163,13 +192,12 @@ class _TeacherPlanningScreenState extends State<TeacherPlanningScreen> {
                               ],
                             ),
                             const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: slot.color.withOpacity(0.12),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.class_rounded, color: slot.color, size: 22),
+                            KidsIcon(
+                              icon: Icons.class_rounded,
+                              size: 44,
+                              iconSize: 22,
+                              colorTheme: slot.theme,
+                              isBubble: true,
                             ),
                           ],
                         ),
@@ -181,7 +209,6 @@ class _TeacherPlanningScreenState extends State<TeacherPlanningScreen> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

@@ -55,39 +55,12 @@ class _TeacherMessagesScreenState extends State<TeacherMessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null || _selectedConversation != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: () {
-                  if (_selectedConversation != null) {
-                    setState(() => _selectedConversation = null);
-                  } else if (widget.onBack != null) {
-                    widget.onBack!();
-                  }
-                },
-              )
-            : null,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_selectedConversation ?? 'Messagerie Parents', style: AppTextStyles.h2),
-            const SizedBox(width: 6),
-            const Icon(Icons.shield_outlined, color: AppColors.brandPrimary, size: 20), // Bouclier Modération IA
-          ],
-        ),
-        centerTitle: true,
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColors.backgroundGradient,
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: _selectedConversation == null ? _buildConversationList() : _buildThreadView(),
-        ),
+      child: SafeArea(
+        child: _selectedConversation == null ? _buildConversationList() : _buildThreadView(),
       ),
     );
   }

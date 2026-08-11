@@ -67,20 +67,7 @@ class _TeacherEmergencyAlertScreenState extends State<TeacherEmergencyAlertScree
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Alerte d\'Urgence', style: AppTextStyles.h2.copyWith(color: AppColors.statusError)),
-        centerTitle: true,
-      ),
-      body: Container(
+    return Container(
         decoration: const BoxDecoration(
           gradient: AppColors.backgroundGradient,
         ),
@@ -151,7 +138,6 @@ class _TeacherEmergencyAlertScreenState extends State<TeacherEmergencyAlertScree
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

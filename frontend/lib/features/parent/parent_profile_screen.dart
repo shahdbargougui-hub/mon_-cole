@@ -111,19 +111,6 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Mon Profil', style: AppTextStyles.h2),
-        centerTitle: true,
-      ),
       body: Container(
         decoration:
             const BoxDecoration(gradient: AppColors.backgroundGradient),

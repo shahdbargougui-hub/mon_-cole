@@ -8,6 +8,8 @@ const Bulletin     = require('../models/Bulletin');
 const Alerte       = require('../models/Alerte');
 const Message      = require('../models/Message');
 const Notification = require('../models/Notification');
+const Reunion      = require('../models/Reunion');
+const sendEmail    = require('../utils/sendEmail');
 
 // ── Helper notification ─────────────────────────────────────────────────────
 const notifier = async (io, { destinataireId, titre, message, type }) => {
@@ -226,7 +228,20 @@ const setEmploiDuTemps = asyncHandler(async (req, res) => {
     matiere: c.matiere, professeur: c.professeurId, salle: c.salle,
   }));
   await classe.save();
-  res.json({ message: 'Emploi du temps mis à jour', classe });
+
+  // Notifier les professeurs concernés par le nouvel emploi du temps
+  const io = req.app.get('io');
+  const profIds = [...new Set(creneaux.map(c => c.professeurId).filter(Boolean))];
+  for (const profId of profIds) {
+    await notifier(io, {
+      destinataireId: profId,
+      titre: '📅 Modification de votre Emploi du Temps',
+      message: `L'administration a mis à jour l'emploi du temps de la classe ${classe.nom}.`,
+      type: 'systeme',
+    });
+  }
+
+  res.json({ message: 'Emploi du temps mis à jour et professeurs notifiés', classe });
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -299,34 +314,140 @@ const getInscriptions = asyncHandler(async (req, res) => {
   res.json({ inscriptions });
 });
 
+/**
+ * Valide l'inscription et le dossier d'un parent ou utilisateur par l'administration.
+ * 
+ * Rôle :
+ *   Active le champ `compteValideAdmin` à true, débloquant l'accès au login de l'application pour le parent.
+ *   Transmet une notification temps réel et un email officiel informant le parent que son dossier est accepté.
+ * 
+ * Paramètres :
+ *   - req.params.id {string} : Identifiant unique de l'utilisateur à valider.
+ * 
+ * Retour :
+ *   - JSON avec message de succès et données de l'utilisateur validé.
+ * 
+ * Cas d'erreur :
+ *   - HTTP 404 : Utilisateur non trouvé.
+ */
 const validerInscription = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
-  if (!user) { res.status(404); throw new Error('Utilisateur introuvable'); }
+  if (!user) {
+    res.status(404);
+    throw new Error('Utilisateur introuvable');
+  }
+
   user.compteValideAdmin = true;
   await user.save();
+
+  // Notification temps réel via Socket.io
   const io = req.app.get('io');
   await notifier(io, {
     destinataireId: user._id,
-    titre: '✅ Inscription validée',
-    message: 'Votre dossier d\'inscription a été validé par la direction.',
+    titre: '✅ Inscription et dossier validés',
+    message: 'Votre dossier d\'inscription a été accepté par la direction. Vous pouvez maintenant vous connecter.',
     type: 'inscription_validee',
   });
-  res.json({ message: 'Inscription validée', utilisateur: user.toSafeObject() });
+
+  // Envoi de l'email de confirmation au parent
+  try {
+    const prenomParent = user.prenomPere || user.prenom || 'Parent';
+    const nomParent = user.nomPere || user.nom || '';
+    await sendEmail({
+      to: user.email,
+      sujet: '🎉 Inscription acceptée — Mon École',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 550px; margin: auto; padding: 28px; background: #f0f7ff; border-radius: 16px; border: 1px solid #d0e2fe;">
+          <h2 style="color: #1E3A8A; text-align: center;">🏫 Mon École — Dossier Validé</h2>
+          <p>Bonjour <strong>${prenomParent} ${nomParent}</strong>,</p>
+          <p style="font-size: 15px; color: #2d3748; line-height: 1.6;">
+            Nous avons le plaisir de vous informer que vos pièces justificatives et votre dossier d'inscription ont été <strong style="color: #15803d;">acceptés par l'administration</strong>.
+          </p>
+          <div style="background: #ffffff; padding: 20px; border-radius: 12px; text-align: center; border: 1px solid #e2e8f0; margin: 20px 0;">
+            <p style="margin: 0; color: #475569; font-weight: bold;">Vous pouvez désormais vous connecter à votre compte sur l'application Mon École.</p>
+          </div>
+          <p style="color: #64748b; font-size: 13px; text-align: center;">Merci pour votre confiance,<br>L'équipe administrative Mon École</p>
+        </div>
+      `,
+    });
+  } catch (emailErr) {
+    console.error('⚠️ Échec d\'envoi de l\'email de validation :', emailErr.message);
+  }
+
+  res.json({ message: 'Inscription validée avec succès. Email d\'acceptation envoyé au parent.', utilisateur: user.toSafeObject() });
 });
 
+/**
+ * Rejette une demande d'inscription avec un motif explicite (ex: dossier incomplet/pièces insuffisantes).
+ * 
+ * Rôle :
+ *   Avertit le parent par email du motif exact du rejet (pièces manquantes ou invalides)
+ *   afin qu'il en soit informé, puis supprime le dossier en attente.
+ * 
+ * Paramètres :
+ *   - req.params.id {string} : Identifiant de l'utilisateur dont le dossier est rejeté.
+ *   - req.body.motif {string} : Motif obligatoire expliquant le rejet.
+ * 
+ * Retour :
+ *   - JSON avec message de confirmation du rejet.
+ * 
+ * Cas d'erreur :
+ *   - HTTP 404 : Utilisateur non trouvé.
+ *   - HTTP 400 : Motif de rejet vide ou absent.
+ */
 const rejeterInscription = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
-  if (!user) { res.status(404); throw new Error('Utilisateur introuvable'); }
+  if (!user) {
+    res.status(404);
+    throw new Error('Utilisateur introuvable');
+  }
+
   const { motif } = req.body;
+  if (!motif || !motif.trim()) {
+    res.status(400);
+    throw new Error('Le motif de rejet est obligatoire');
+  }
+
+  // Notification temps réel Socket.io
   const io = req.app.get('io');
   await notifier(io, {
     destinataireId: user._id,
-    titre: '❌ Inscription rejetée',
-    message: `Votre dossier a été rejeté. Motif : ${motif || 'Non précisé'}`,
+    titre: '❌ Inscription rejetée — Pièces insuffisantes',
+    message: `Votre dossier a été rejeté. Motif : ${motif}`,
     type: 'inscription_rejetee',
   });
+
+  // Envoi de l'email détaillant le motif au parent avant la suppression du compte
+  try {
+    const prenomParent = user.prenomPere || user.prenom || 'Parent';
+    const nomParent = user.nomPere || user.nom || '';
+    await sendEmail({
+      to: user.email,
+      sujet: '⚠️ Inscription non retenue — Dossier incomplet ou refusé',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 550px; margin: auto; padding: 28px; background: #fff5f5; border-radius: 16px; border: 1px solid #fed7d7;">
+          <h2 style="color: #9b2c2c; text-align: center;">🏫 Mon École — Décision d'Inscription</h2>
+          <p>Bonjour <strong>${prenomParent} ${nomParent}</strong>,</p>
+          <p style="font-size: 15px; color: #2d3748; line-height: 1.6;">
+            Après examen de vos documents d'inscription, nous vous informons que votre dossier n'a pas pu être validé par la direction.
+          </p>
+          <div style="background: #ffffff; padding: 20px; border-radius: 12px; border-left: 4px solid #e53e3e; margin: 20px 0;">
+            <p style="margin: 0 0 8px 0; color: #742a2a; font-weight: bold;">Motif du rejet / Pièces insuffisantes :</p>
+            <p style="margin: 0; color: #4a5568; font-style: italic;">"${motif.trim()}"</p>
+          </div>
+          <p style="color: #4a5568; font-size: 14px;">
+            Si vous souhaitez régulariser la situation, vous pouvez vous réinscrire en fournissant les documents requis ou contacter le secrétariat de l'école.
+          </p>
+          <p style="color: #718096; font-size: 13px; text-align: center; margin-top: 24px;">Cordialement,<br>L'équipe administrative Mon École</p>
+        </div>
+      `,
+    });
+  } catch (emailErr) {
+    console.error('⚠️ Échec d\'envoi de l\'email de rejet :', emailErr.message);
+  }
+
   await user.deleteOne();
-  res.json({ message: 'Inscription rejetée et dossier supprimé' });
+  res.json({ message: 'Inscription rejetée et email de notification transmis au parent.' });
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -547,16 +668,211 @@ const getEmploiDuTemps = asyncHandler(async (req, res) => {
   res.json({ emploiDuTemps: classe.emploiDuTemps || [], classe: { _id: classe._id, nom: classe.nom, niveau: classe.niveau } });
 });
 
+// ════════════════════════════════════════════════════════════════════════════
+// NOUVELLES FONCTIONNALITÉS ADMIN
+// ════════════════════════════════════════════════════════════════════════════
+
+/**
+ * POST /api/admin/eleves/import
+ * Importation massive d'élèves à partir d'un tableau JSON/CSV.
+ */
+const importMassifEleves = asyncHandler(async (req, res) => {
+  const { eleves } = req.body; // Array of { nom, prenom, dateNaissance, sexe, classeId, anneeScol, parentIds }
+
+  if (!Array.isArray(eleves) || eleves.length === 0) {
+    res.status(400);
+    throw new Error('Un tableau "eleves" non vide est requis pour l\'importation');
+  }
+
+  const creees = [];
+  const erreurs = [];
+
+  for (const [index, e] of eleves.entries()) {
+    try {
+      if (!e.nom || !e.prenom || !e.classeId) {
+        erreurs.push({ index, me: 'nom, prenom et classeId sont obligatoires' });
+        continue;
+      }
+
+      const classe = await Classe.findById(e.classeId);
+      if (!classe) {
+        erreurs.push({ index, eleve: `${e.prenom} ${e.nom}`, me: 'Classe introuvable' });
+        continue;
+      }
+
+      const nouveau = await Eleve.create({
+        nom: e.nom,
+        prenom: e.prenom,
+        dateNaissance: e.dateNaissance,
+        sexe: e.sexe,
+        classe: e.classeId,
+        niveauLibelle: classe.niveau,
+        anneeScol: e.anneeScol || '2024-2025',
+        parents: e.parentIds || [],
+      });
+
+      await Classe.findByIdAndUpdate(e.classeId, { $inc: { effectif: 1 } });
+      creees.push(nouveau);
+    } catch (err) {
+      erreurs.push({ index, eleve: `${e.prenom} ${e.nom}`, me: err.message });
+    }
+  }
+
+  res.status(201).json({
+    message: `${creees.length} élève(s) importé(s) avec succès.`,
+    succesCount: creees.length,
+    erreursCount: erreurs.length,
+    eleves: creees,
+    erreurs,
+  });
+});
+
+/**
+ * DELETE /api/admin/professeurs/:id
+ * Supprime un professeur et nettoie ses affectations dans les classes.
+ */
+const supprimerProfesseur = asyncHandler(async (req, res) => {
+  const prof = await User.findOne({ _id: req.params.id, role: 'professeur' });
+  if (!prof) {
+    res.status(404);
+    throw new Error('Professeur introuvable');
+  }
+
+  // Nettoyer l'attribution du professeur dans les matières des classes
+  await Classe.updateMany(
+    { 'matieres.professeur': prof._id },
+    { $unset: { 'matieres.$.professeur': '' } }
+  );
+
+  // Nettoyer l'emploi du temps
+  await Classe.updateMany(
+    { 'emploiDuTemps.professeur': prof._id },
+    { $pull: { emploiDuTemps: { professeur: prof._id } } }
+  );
+
+  await prof.deleteOne();
+  res.json({ message: 'Professeur supprimé et désassigné des classes' });
+});
+
+/**
+ * POST /api/admin/parents/:id/email
+ * Envoie un email direct et personnalisé à un parent.
+ */
+const envoyerEmailParent = asyncHandler(async (req, res) => {
+  const parent = await User.findOne({ _id: req.params.id, role: 'parent' });
+  if (!parent) {
+    res.status(404);
+    throw new Error('Parent introuvable');
+  }
+
+  const { sujet, message } = req.body;
+  if (!sujet || !message) {
+    res.status(400);
+    throw new Error('sujet et message sont obligatoires');
+  }
+
+  await sendEmail({
+    to: parent.email,
+    sujet: `🏫 Mon École — ${sujet}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; padding: 24px; background: #f9fbfd; border-radius: 12px;">
+        <h2 style="color: #1A3C5E;">🏫 Mon École — Message de la Direction</h2>
+        <p>Bonjour <strong>${parent.prenomPere || parent.prenom || ''} ${parent.nomPere || parent.nom || ''}</strong>,</p>
+        <div style="background: white; padding: 16px; border-radius: 8px; border: 1px solid #e8edf7;">
+          <p style="font-size: 15px; color: #333; white-space: pre-wrap;">${message}</p>
+        </div>
+        <p style="color: #888; font-size: 12px; margin-top: 20px;">Ceci est un message direct transmis par l'administration.</p>
+      </div>
+    `,
+  });
+
+  res.json({ message: 'Email envoyé avec succès au parent.' });
+});
+
+/**
+ * PUT /api/admin/alertes/:id/avertir
+ * Émet un avertissement formel sur une alerte de fraude sans bannissement définitif.
+ */
+const avertirAlerteFraude = asyncHandler(async (req, res) => {
+  const alerte = await Alerte.findById(req.params.id);
+  if (!alerte) {
+    res.status(404);
+    throw new Error('Alerte introuvable');
+  }
+
+  const { messageAvertissement } = req.body;
+  const io = req.app.get('io');
+
+  await notifier(io, {
+    destinataireId: alerte.emetteur,
+    titre: '⚠️ Avertissement de Modération',
+    message: messageAvertissement || 'Avertissement officiel de l\'administration concernant votre comportement ou vos échanges.',
+    type: 'suspension',
+  });
+
+  alerte.traitee = true;
+  alerte.traitePar = req.utilisateur._id;
+  alerte.dateTraitement = Date.now();
+  alerte.commentaireTraitement = `Avertissement formel envoyé : ${messageAvertissement || 'Aucun détail'}`;
+  await alerte.save();
+
+  res.json({ message: 'Avertissement formel envoyé', alerte });
+});
+
+// ── CRUD Réunions ────────────────────────────────────────────────────────────
+
+const getReunions = asyncHandler(async (req, res) => {
+  const reunions = await Reunion.find()
+    .populate('classe', 'nom niveau')
+    .populate('organisateur', 'nom prenom')
+    .sort({ dateDebut: 1 });
+  res.json({ reunions });
+});
+
+const creerReunion = asyncHandler(async (req, res) => {
+  const { titre, description, dateDebut, dateFin, lieu, type, participantsCibles, classeId } = req.body;
+  if (!titre || !dateDebut || !dateFin) {
+    res.status(400);
+    throw new Error('titre, dateDebut et dateFin sont obligatoires');
+  }
+
+  const reunion = await Reunion.create({
+    titre, description, dateDebut, dateFin, lieu, type,
+    participantsCibles: participantsCibles || ['tous'],
+    classe: classeId || null,
+    organisateur: req.utilisateur._id,
+  });
+
+  res.status(201).json({ message: 'Réunion créée', reunion });
+});
+
+const modifierReunion = asyncHandler(async (req, res) => {
+  const reunion = await Reunion.findById(req.params.id);
+  if (!reunion) { res.status(404); throw new Error('Réunion introuvable'); }
+  const fields = ['titre','description','dateDebut','dateFin','lieu','type','participantsCibles','classeId'];
+  fields.forEach(f => { if (req.body[f] !== undefined) reunion[f] = req.body[f]; });
+  await reunion.save();
+  res.json({ message: 'Réunion mise à jour', reunion });
+});
+
+const supprimerReunion = asyncHandler(async (req, res) => {
+  const reunion = await Reunion.findById(req.params.id);
+  if (!reunion) { res.status(404); throw new Error('Réunion introuvable'); }
+  await reunion.deleteOne();
+  res.json({ message: 'Réunion supprimée' });
+});
+
 module.exports = {
   getStats,
-  getEleves, getEleve, creerEleve, modifierEleve, supprimerEleve, getDossierEleve,
+  getEleves, getEleve, creerEleve, modifierEleve, supprimerEleve, getDossierEleve, importMassifEleves,
   getClasses, getClasse, creerClasse, modifierClasse, supprimerClasse,
   setEmploiDuTemps, getEmploiDuTemps,
-  getProfesseurs, getProfesseur, modifierProfesseur,
-  getParents, getInscriptions, validerInscription, rejeterInscription,
+  getProfesseurs, getProfesseur, modifierProfesseur, supprimerProfesseur,
+  getParents, getInscriptions, validerInscription, rejeterInscription, envoyerEmailParent,
   getAbsencesProfesseurs, validerAbsenceProfesseur,
-  getAlertes, traiterAlerte,
+  getAlertes, traiterAlerte, avertirAlerteFraude,
   getAnnonces, creerAnnonce, supprimerAnnonce,
   getMessages, banirUtilisateur,
   getUtilisateurs, creerProfesseur, supprimerUtilisateur,
+  getReunions, creerReunion, modifierReunion, supprimerReunion,
 };

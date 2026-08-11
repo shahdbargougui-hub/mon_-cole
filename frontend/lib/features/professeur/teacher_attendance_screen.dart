@@ -46,114 +46,91 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
-                onPressed: widget.onBack,
-              )
-            : null,
-        title: Text('Saisie des Absences', style: AppTextStyles.h2),
-        centerTitle: true,
-        actions: [
-          TextButton(
-            onPressed: _setAllPresent,
-            child: Text(
-              'Tout présent',
-              style: AppTextStyles.caption.copyWith(color: AppColors.statusSuccess, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColors.backgroundGradient,
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Classe 5ème A • Cours de Math', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                    Text('${_students.length} Élèves', style: AppTextStyles.caption),
-                  ],
-                ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Classe 5ème A • Cours de Math', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+                  TextButton(
+                    onPressed: _setAllPresent,
+                    child: Text('Tout présent', style: AppTextStyles.caption.copyWith(color: AppColors.statusSuccess, fontWeight: FontWeight.bold)),
+                  ),
+                ],
               ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(20),
-                  itemCount: _students.length,
-                  itemBuilder: (context, index) {
-                    final student = _students[index];
-                    final AttendanceStatus currentStatus = student['status'];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: CustomCard(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: AppColors.brandPrimary.withOpacity(0.12),
-                              child: Text(student['name'][0], style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                student['name'],
-                                style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold, fontSize: 14),
-                              ),
-                            ),
-
-                            /// Toggle chip 3 positions (Présent ✓ / Absent ✕ / Retard ●)
-                            Row(
-                              children: [
-                                _buildStatusChip(
-                                  label: '✓',
-                                  color: AppColors.statusSuccess,
-                                  isSelected: currentStatus == AttendanceStatus.present,
-                                  onTap: () => setState(() => student['status'] = AttendanceStatus.present),
-                                ),
-                                const SizedBox(width: 4),
-                                _buildStatusChip(
-                                  label: '●',
-                                  color: AppColors.statusWarning,
-                                  isSelected: currentStatus == AttendanceStatus.retard,
-                                  onTap: () => setState(() => student['status'] = AttendanceStatus.retard),
-                                ),
-                                const SizedBox(width: 4),
-                                _buildStatusChip(
-                                  label: '✕',
-                                  color: AppColors.statusError,
-                                  isSelected: currentStatus == AttendanceStatus.absent,
-                                  onTap: () => setState(() => student['status'] = AttendanceStatus.absent),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              Padding(
+            ),
+            Expanded(
+              child: ListView.builder(
                 padding: const EdgeInsets.all(20),
-                child: PrimaryButton(
-                  label: 'Valider et soumettre l\'appel',
-                  onPressed: _submitAttendance,
-                ),
+                itemCount: _students.length,
+                itemBuilder: (context, index) {
+                  final student = _students[index];
+                  final AttendanceStatus currentStatus = student['status'];
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: CustomCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: AppColors.brandPrimary.withOpacity(0.12),
+                            child: Text(student['name'][0], style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              student['name'],
+                              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              _buildStatusChip(
+                                label: '✓',
+                                color: AppColors.statusSuccess,
+                                isSelected: currentStatus == AttendanceStatus.present,
+                                onTap: () => setState(() => student['status'] = AttendanceStatus.present),
+                              ),
+                              const SizedBox(width: 4),
+                              _buildStatusChip(
+                                label: '●',
+                                color: AppColors.statusWarning,
+                                isSelected: currentStatus == AttendanceStatus.retard,
+                                onTap: () => setState(() => student['status'] = AttendanceStatus.retard),
+                              ),
+                              const SizedBox(width: 4),
+                              _buildStatusChip(
+                                label: '✕',
+                                color: AppColors.statusError,
+                                isSelected: currentStatus == AttendanceStatus.absent,
+                                onTap: () => setState(() => student['status'] = AttendanceStatus.absent),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: PrimaryButton(
+                label: 'Valider et soumettre l\'appel',
+                onPressed: _submitAttendance,
+              ),
+            ),
+          ],
         ),
       ),
     );
