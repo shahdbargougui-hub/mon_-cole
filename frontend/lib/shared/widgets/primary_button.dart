@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
+import 'network_lottie.dart';
 
 /// Bouton d'action principale (CTA) universel réutilisable dans toute l'application.
 /// Arborant un dégradé orange chaud et une hauteur fixe de 52px.
@@ -21,8 +22,10 @@ class PrimaryButton extends StatefulWidget {
   final double? width;
 
   /// Couleur de fond personnalisée (remplace le dégradé orange par défaut).
-  /// Utile pour les boutons de danger (ex: déconnexion en rouge).
   final Color? backgroundColor;
+
+  /// URL d'animation Lottie hébergée optionnelle affichée en état de chargement
+  final String? loadingLottieUrl;
 
   /// Crée une instance de [PrimaryButton].
   const PrimaryButton({
@@ -33,6 +36,7 @@ class PrimaryButton extends StatefulWidget {
     this.icon,
     this.width,
     this.backgroundColor,
+    this.loadingLottieUrl,
   });
 
   @override
@@ -101,14 +105,22 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           ),
           child: Center(
             child: widget.isLoading
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                    ),
-                  )
+                ? (widget.loadingLottieUrl != null
+                    ? AppNetworkLottie(
+                        url: widget.loadingLottieUrl!,
+                        width: 40,
+                        height: 40,
+                        fallbackIcon: Icons.sync_rounded,
+                        fallbackColor: Colors.white,
+                      )
+                    : const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
+                      ))
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,

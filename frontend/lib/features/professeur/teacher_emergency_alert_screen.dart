@@ -68,8 +68,8 @@ class _TeacherEmergencyAlertScreenState extends State<TeacherEmergencyAlertScree
   @override
   Widget build(BuildContext context) {
     return Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Padding(

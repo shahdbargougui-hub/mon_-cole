@@ -2,21 +2,20 @@ import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import 'kids_icon.dart';
+import 'theme_toggle_button.dart';
 
-/// A single, premium-designed AppBar used by both [TeacherMainShell] and
-/// [ParentMainShell]. Only the [title] string and the optional [onBack]
-/// callback change between screens — everything else stays identical.
-///
-/// Pass [actions] for per-screen trailing widgets (e.g. the lock icon in
-/// the gradebook or the AI-shield in messages).
+/// Barre d'application unifiée réutilisable [MonEcoleAppBar].
+/// Intègre dynamiquement l'alternance de thème (Sombre/Clair) et adapte les dégradés.
 class MonEcoleAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final VoidCallback? onBack;
   final List<Widget> actions;
-  /// Optional sub-line shown below the title (e.g. sub-tab or child name).
+  /// Sous-titre optionnel affiché sous le titre principal.
   final String? subtitle;
-  /// Optional TabBar to attach below the AppBar (e.g. child detail tabs).
+  /// Composant TabBar optionnel rattaché sous l'AppBar.
   final PreferredSizeWidget? bottom;
+  /// Indique si le bouton d'alternance de thème doit être inclus dans les actions.
+  final bool showThemeToggle;
 
   const MonEcoleAppBar({
     super.key,
@@ -25,6 +24,7 @@ class MonEcoleAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const [],
     this.subtitle,
     this.bottom,
+    this.showThemeToggle = true,
   });
 
   @override
@@ -34,12 +34,26 @@ class MonEcoleAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    final List<Widget> allActions = [
+      ...actions,
+      if (showThemeToggle) ...[
+        const Padding(
+          padding: EdgeInsets.only(right: 8.0),
+          child: ThemeToggleButton(),
+        ),
+      ],
+    ];
+
     return AppBar(
-      // ── Premium gradient background ──────────────────────────────────
+      // ── Background avec dégradé réactif ────────────────────────────────
       flexibleSpace: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF5B3FCE), Color(0xFF8E6FFF)],
+            colors: isDark
+                ? const [Color(0xFF1E1B4B), Color(0xFF312E81)]
+                : const [Color(0xFF5B3FCE), Color(0xFF8E6FFF)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -50,7 +64,7 @@ class MonEcoleAppBar extends StatelessWidget implements PreferredSizeWidget {
       shadowColor: Colors.transparent,
       centerTitle: true,
 
-      // ── Leading back button ──────────────────────────────────────────
+      // ── Bouton de retour à gauche ──────────────────────────────────────
       leading: onBack != null
           ? GestureDetector(
               onTap: onBack,
@@ -67,7 +81,7 @@ class MonEcoleAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      // ── Dynamic title (+ optional subtitle) ──────────────────────────
+      // ── Titre et sous-titre ───────────────────────────────────────────
       title: subtitle != null
           ? Column(
               mainAxisSize: MainAxisSize.min,
@@ -97,13 +111,8 @@ class MonEcoleAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
 
-      // ── Optional trailing actions ─────────────────────────────────────
-      actions: actions.isNotEmpty
-          ? [
-              ...actions,
-              const SizedBox(width: 8),
-            ]
-          : null,
+      // ── Actions à droite (avec ThemeToggleButton) ────────────────────
+      actions: allActions.isNotEmpty ? allActions : null,
 
       // ── Optional bottom (e.g. TabBar) ─────────────────────────────────
       bottom: bottom,

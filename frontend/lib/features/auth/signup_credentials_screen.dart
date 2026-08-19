@@ -3,6 +3,7 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
+import '../../core/theme/lottie_registry.dart';
 
 /// Écran A5 : Inscription — Étape 3/3 (Identifiants & Sécurité).
 /// Recueille l'adresse e-mail, le mot de passe avec jauge de force et les conditions d'utilisation.
@@ -25,6 +26,7 @@ class SignupCredentialsScreen extends StatefulWidget {
 }
 
 class _SignupCredentialsScreenState extends State<SignupCredentialsScreen> {
+  bool _isLoading = false;
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
@@ -71,10 +73,16 @@ class _SignupCredentialsScreenState extends State<SignupCredentialsScreen> {
       return;
     }
 
-    widget.onFinishSignup(
-      _emailController.text.trim(),
-      _passwordController.text,
-    );
+    setState(() => _isLoading = true);
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        widget.onFinishSignup(
+          _emailController.text.trim(),
+          _passwordController.text,
+        );
+      }
+    });
   }
 
   @override
@@ -91,8 +99,8 @@ class _SignupCredentialsScreenState extends State<SignupCredentialsScreen> {
         centerTitle: true,
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -202,7 +210,9 @@ class _SignupCredentialsScreenState extends State<SignupCredentialsScreen> {
                       ),
                       const SizedBox(height: 24),
                       PrimaryButton(
-                        label: 'Créer mon compte',
+                        label: 'Créer mon compte 🚀',
+                        isLoading: _isLoading,
+                        loadingLottieUrl: AppLottieRegistry.signupSubmitLoading,
                         onPressed: _submit,
                       ),
                     ],

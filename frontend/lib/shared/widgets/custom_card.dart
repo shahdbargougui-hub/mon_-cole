@@ -35,30 +35,41 @@ class CustomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
     Widget content = Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: boxShadow ?? [AppColors.cardShadow],
+        border: isDark ? Border.all(color: AppColors.getBorder(context)) : null,
+        boxShadow: boxShadow ??
+            (isDark
+                ? [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))]
+                : [AppColors.cardShadow]),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (accentColor != null)
-              Container(
+      child: Stack(
+        children: [
+          Padding(
+            padding: accentColor != null
+                ? const EdgeInsets.only(left: 4.0)
+                : EdgeInsets.zero,
+            child: Padding(
+              padding: padding,
+              child: child,
+            ),
+          ),
+          if (accentColor != null)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 0,
+              child: Container(
                 width: 4,
                 color: accentColor,
               ),
-            Expanded(
-              child: Padding(
-                padding: padding,
-                child: child,
-              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
 

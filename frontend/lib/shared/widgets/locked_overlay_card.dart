@@ -49,7 +49,7 @@ class LockedOverlayCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [AppColors.cardShadow],
+                    boxShadow: const [AppColors.cardShadow],
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

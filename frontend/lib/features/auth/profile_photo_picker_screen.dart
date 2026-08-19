@@ -43,8 +43,8 @@ class _ProfilePhotoPickerScreenState extends State<ProfilePhotoPickerScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Padding(

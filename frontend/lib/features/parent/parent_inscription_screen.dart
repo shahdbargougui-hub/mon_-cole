@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/kids_icon.dart';
+import '../../core/theme/lottie_registry.dart';
+import '../../shared/widgets/network_lottie.dart';
 
 /// Pièce justificative du dossier d'inscription.
 class _DocumentRow extends StatelessWidget {
@@ -134,19 +135,18 @@ class _ParentInscriptionScreenState extends State<ParentInscriptionScreen> {
       ),
       body: Container(
         decoration:
-            const BoxDecoration(gradient: AppColors.backgroundGradient),
+            BoxDecoration(gradient: AppColors.getBackgroundGradient(context)),
         child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
               /// Lottie Animation Hero Back to school!.json
               Center(
-                child: SizedBox(
+                child: AppNetworkLottie(
+                  url: AppLottieRegistry.parentDocumentUploadSuccess,
                   height: 140,
-                  child: Lottie.asset(
-                    'assets/lottie/Back to school!.json',
-                    fit: BoxFit.contain,
-                  ),
+                  width: 140,
+                  fallbackIcon: Icons.cloud_upload_rounded,
                 ),
               ),
               const SizedBox(height: 16),

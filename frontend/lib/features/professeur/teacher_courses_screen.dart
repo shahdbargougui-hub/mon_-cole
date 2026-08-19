@@ -140,8 +140,8 @@ class _TeacherCoursesScreenState extends State<TeacherCoursesScreen> {
         label: Text('Ajouter un cours 🚀', style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: ListView(

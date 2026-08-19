@@ -1,42 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:curved_navigation_bar/curved_navigation_bar.dart';
+import '../../core/theme/colors.dart';
 import 'kids_icon.dart';
 
-/// Item de la barre de navigation ludique pour enfants
+/// Définition d'un élément de navigation de la barre inférieure avec support SVG.
 class CustomNavItem {
   final IconData icon;
   final String label;
   final KidsIconTheme colorTheme;
+  final String? svgAsset;
 
   const CustomNavItem({
     required this.icon,
     required this.label,
     this.colorTheme = KidsIconTheme.purple,
+    this.svgAsset,
   });
 }
 
-/// Barre de navigation inférieure préconstruite (CurvedNavigationBar) style Kids.
-/// Intègre une animation fluide de vague, des couleurs vives et un style ludique.
+/// Barre de navigation inférieure ergonomique et animée avec support SVG.
 class CustomBottomNav extends StatelessWidget {
-  /// Index de l'onglet actuellement actif
   final int currentIndex;
-
-  /// Callback lors du changement d'onglet
   final ValueChanged<int> onTap;
-
-  /// Action optionnelle sur le bouton central
   final VoidCallback? onFabTap;
-
-  /// Libellé optionnel du bouton central
   final String? fabLabel;
-
-  /// Icône optionnelle du bouton central
   final IconData? fabIcon;
-
-  /// Couleur optionnelle
   final Color? fabColor;
-
-  /// Items de navigation
   final List<CustomNavItem> items;
 
   const CustomBottomNav({
@@ -53,14 +43,14 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final validIndex = currentIndex.clamp(0, items.isNotEmpty ? items.length - 1 : 0);
-    final activeItem = items.isNotEmpty ? items[validIndex] : null;
-    final activeColor = activeItem != null ? _getThemeColor(activeItem.colorTheme) : const Color(0xFF8E44AD);
+    final isDark = AppColors.isDark(context);
+    final activeColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF7C3AED);
 
     return Container(
       decoration: BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6C5CE7).withOpacity(0.16),
+            color: activeColor.withOpacity(0.15),
             blurRadius: 20,
             offset: const Offset(0, -4),
           ),
@@ -69,7 +59,7 @@ class CustomBottomNav extends StatelessWidget {
       child: CurvedNavigationBar(
         index: currentIndex,
         height: 62,
-        color: const Color.fromARGB(255, 90, 144, 175),
+        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE0F2FE),
         buttonBackgroundColor: activeColor,
         backgroundColor: Colors.transparent,
         animationCurve: Curves.easeOutBack,
@@ -78,41 +68,28 @@ class CustomBottomNav extends StatelessWidget {
           final idx = entry.key;
           final item = entry.value;
           final isSelected = idx == validIndex;
+          final color = isSelected
+              ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+              : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF6C5CE7));
 
           return Container(
             padding: const EdgeInsets.all(4),
-            child: Icon(
-              item.icon,
-              size: isSelected ? 28 : 24,
-              color: isSelected ? Colors.white : _getThemeColor(item.colorTheme),
-            ),
+            child: item.svgAsset != null
+                ? SvgPicture.asset(
+                    item.svgAsset!,
+                    width: isSelected ? 26 : 22,
+                    height: isSelected ? 26 : 22,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  )
+                : Icon(
+                    item.icon,
+                    size: isSelected ? 28 : 24,
+                    color: color,
+                  ),
           );
         }).toList(),
         onTap: onTap,
       ),
     );
-  }
-
-
-
-  Color _getThemeColor(KidsIconTheme theme) {
-    switch (theme) {
-      case KidsIconTheme.purple:
-        return const Color(0xFF8E44AD);
-      case KidsIconTheme.pink:
-        return const Color(0xFFFF5252);
-      case KidsIconTheme.blue:
-        return const Color(0xFF2980B9);
-      case KidsIconTheme.orange:
-        return const Color(0xFFE67E22);
-      case KidsIconTheme.green:
-        return const Color(0xFF2ECC71);
-      case KidsIconTheme.yellow:
-        return const Color(0xFFF1C40F);
-      case KidsIconTheme.teal:
-        return const Color(0xFF1ABC9C);
-      case KidsIconTheme.red:
-        return const Color(0xFFE74C3C);
-    }
   }
 }

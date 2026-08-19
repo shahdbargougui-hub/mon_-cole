@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
 
+/// 🇹🇳 Limites géographiques strictes de la Tunisie.
+final LatLngBounds _kTunisiaBounds = LatLngBounds(
+  const LatLng(30.2000, 7.5000), // Sud-Ouest
+  const LatLng(37.5000, 11.6000), // Nord-Est
+);
+
 /// Écran A8 : MapPickerScreen (Espace Parent uniquement).
-/// Interface de carte interactive permettant de définir la géolocalisation du domicile du parent.
+/// Interface de carte interactive permettant de définir la géolocalisation du domicile en Tunisie.
 class MapPickerScreen extends StatefulWidget {
-  /// Callback appelé lors de la confirmation de l'adresse choisie
+  /// Callback appelé lors de la confirmation de l'adresse choisie en Tunisie.
   final Function(String address) onAddressConfirmed;
 
-  /// Callback retour
+  /// Callback de retour vers l'écran précédent.
   final VoidCallback onBack;
 
   /// Crée une instance de [MapPickerScreen].
@@ -24,56 +32,101 @@ class MapPickerScreen extends StatefulWidget {
 }
 
 class _MapPickerScreenState extends State<MapPickerScreen> {
-  String _selectedAddress = "12 Rue des Oliviers, Tunis, Tunisie";
+  /// Contrôleur de la carte.
+  final MapController _mapController = MapController();
+
+  /// Adresse sélectionnée sous forme de texte.
+  String _selectedAddress = "12 Rue des Oliviers, Tunis, Tunisie 🇹🇳";
+
+  /// Coordonnée centrale sélectionnée (Tunis, Tunisie).
+  LatLng _selectedPosition = const LatLng(36.8189, 10.1815);
+
+  /// Contrôleur du champ de recherche d'adresse.
   final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  /// Clampe une coordonnée GPS aux limites géographiques de la Tunisie.
+  ///
+  /// [coord] Coordonnée à vérifier.
+  /// Retourne un objet [LatLng] garanti à l'intérieur de la Tunisie.
+  LatLng _limiterEnTunisie(LatLng coord) {
+    double lat = coord.latitude;
+    double lng = coord.longitude;
+
+    if (lat < 30.2000) lat = 30.2000;
+    if (lat > 37.5000) lat = 37.5000;
+    if (lng < 7.5000) lng = 7.5000;
+    if (lng > 11.6000) lng = 11.6000;
+
+    return LatLng(lat, lng);
+  }
+
+  /// Met à jour la position centrale choisie par le parent sur la carte.
+  ///
+  /// [camera] Paramètres de la caméra de la carte.
+  /// [hasGesture] Indique si le mouvement provient d'un geste utilisateur.
+  void _surChangementPosition(MapCamera camera, bool hasGesture) {
+    if (hasGesture) {
+      final securise = _limiterEnTunisie(camera.center);
+      setState(() {
+        _selectedPosition = securise;
+        _selectedAddress =
+            "Position (${securise.latitude.toStringAsFixed(4)}, ${securise.longitude.toStringAsFixed(4)}), Tunisie 🇹🇳";
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
-          /// Carte interactive simulée (Fond carte stylisée)
-          Container(
-            color: const Color(0xFFE8ECEF),
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _MapGridPainter(),
+          /// Carte interactive limitée à la Tunisie
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: _selectedPosition,
+              initialZoom: 14.0,
+              minZoom: 6.5,
+              maxZoom: 18.0,
+              cameraConstraint: CameraConstraint.contain(
+                bounds: _kTunisiaBounds, // Restricteur strict Tunisie
+              ),
+              onPositionChanged: _surChangementPosition,
             ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.mon_ecole.app',
+              ),
+            ],
           ),
 
-          /// Repère de l'école (Pin vert fixe)
-          Positioned(
-            top: 240,
-            left: 120,
-            child: Column(
-              children: [
-                Icon(Icons.school_rounded, color: AppColors.statusSuccess, size: 36),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                  child: Text('École Mon École', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          ),
-
-          /// Marqueur central glissant (Draggable Pin)
+          /// Marqueur central fixe indiquant le point sélectionné du domicile
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppColors.brandPrimaryDark,
                     borderRadius: BorderRadius.circular(12),
+                    boxShadow: const [AppColors.cardShadow],
                   ),
                   child: Text(
-                    'Votre domicile',
-                    style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                    'Domicile (Tunisie 🇹🇳)',
+                    style: AppTextStyles.captionOf(context).copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const Icon(
@@ -81,7 +134,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   size: 48,
                   color: AppColors.brandPrimary,
                 ),
-                const SizedBox(height: 24), // Offset pour que la pointe pointe le centre exact
+                const SizedBox(height: 24),
               ],
             ),
           ),
@@ -97,9 +150,11 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
+                    boxShadow: [AppColors.cardShadow],
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.brandPrimaryDark),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        color: AppColors.brandPrimaryDark),
                     onPressed: widget.onBack,
                   ),
                 ),
@@ -111,17 +166,18 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      boxShadow: [AppColors.cardShadow],
+                      boxShadow: const [AppColors.cardShadow],
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.search_rounded, color: AppColors.textSecondary),
+                        const Icon(Icons.search_rounded,
+                            color: AppColors.textSecondary),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextField(
                             controller: _searchController,
                             decoration: const InputDecoration(
-                              hintText: 'Rechercher une adresse...',
+                              hintText: 'Rechercher une adresse en Tunisie...',
                               border: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -160,16 +216,19 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.place_rounded, color: AppColors.brandPrimary, size: 28),
+                      const Icon(Icons.place_rounded,
+                          color: AppColors.brandPrimary, size: 28),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Adresse sélectionnée', style: AppTextStyles.caption),
+                            Text('Adresse sélectionnée (Tunisie)',
+                                style: AppTextStyles.captionOf(context)),
                             Text(
                               _selectedAddress,
-                              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold),
+                              style: AppTextStyles.bodyMediumOf(context)
+                                  .copyWith(fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -179,7 +238,8 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   const SizedBox(height: 20),
                   PrimaryButton(
                     label: 'Confirmer l\'adresse',
-                    onPressed: () => widget.onAddressConfirmed(_selectedAddress),
+                    onPressed: () =>
+                        widget.onAddressConfirmed(_selectedAddress),
                   ),
                 ],
               ),
@@ -189,26 +249,4 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       ),
     );
   }
-}
-
-/// Peintre personnalisé pour simuler le quadrillage d'une carte de géolocalisation
-class _MapGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFD0D7DE)
-      ..strokeWidth = 1.5;
-
-    // Rues fictives principales
-    canvas.drawLine(Offset(0, size.height * 0.4), Offset(size.width, size.height * 0.45), paint);
-    canvas.drawLine(Offset(size.width * 0.3, 0), Offset(size.width * 0.35, size.height), paint);
-    canvas.drawLine(Offset(size.width * 0.7, 0), Offset(size.width * 0.65, size.height), paint);
-
-    // Rivière / zone verte fictive
-    final greenPaint = Paint()..color = const Color(0xFFD4EDDA);
-    canvas.drawCircle(Offset(size.width * 0.8, size.height * 0.2), 90, greenPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

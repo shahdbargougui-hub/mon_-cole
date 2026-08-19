@@ -86,7 +86,7 @@ class RoleTogglePill extends StatelessWidget {
                       child: Center(
                         child: AnimatedDefaultTextStyle(
                           duration: const Duration(milliseconds: 200),
-                          style: AppTextStyles.bodyMedium.copyWith(
+                          style: AppTextStyles.bodyMediumOf(context).copyWith(
                             color: isSelected
                                 ? Colors.white
                                 : AppColors.textSecondary,

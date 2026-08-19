@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/kids_icon.dart';
+import '../../shared/widgets/theme_toggle_button.dart';
+import '../../core/theme/lottie_registry.dart';
+import '../../shared/widgets/network_lottie.dart';
 
 /// Données d'un slide d'onboarding.
 class OnboardingSlide {
@@ -55,18 +57,11 @@ class _SplashScreenState extends State<SplashScreen>
       theme: KidsIconTheme.purple,
     ),
     OnboardingSlide(
-      title: 'aidez bingo a résolut les quiz 📊',
+      title: 'Suivi & Communication 📊🎈',
       description:
-          'Consultez les notes, l\'emploi du temps, la présence et le trajet du bus spatial en un clic !',
+          'Consultez les notes, l\'emploi du temps et échangez facilement avec les professeurs en un clic !',
       icon: Icons.auto_graph_rounded,
       theme: KidsIconTheme.blue,
-    ),
-    OnboardingSlide(
-      title: 'Communication Amusante 💬🎈',
-      description:
-          'Échangez facilement avec les professeurs et restez informés des actualités de la classe.',
-      icon: Icons.chat_bubble_outline_rounded,
-      theme: KidsIconTheme.pink,
     ),
   ];
 
@@ -116,6 +111,10 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
+  /// Modifie la page d'onboarding courante ou finalise la présentation.
+  ///
+  /// Avance vers la seconde page d'accueil ou déclenche la fonction
+  /// [onFinish] si le parcours est terminé pour passer à la connexion.
   void _nextPage() {
     if (_currentPage < _slides.length - 1) {
       _pageController.nextPage(
@@ -129,30 +128,46 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final bgColor = AppColors.getBackground(context);
+    final cardBgColor = AppColors.getSurface(context);
+    final textColor = AppColors.getTextPrimary(context);
+    final textSubColor = AppColors.getTextSecondary(context);
+    final borderColor = AppColors.getBorder(context);
+
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          color: bgColor,
+          gradient: LinearGradient(
+            colors: isDark
+                ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
+                : [const Color(0xFFF8FAFC), const Color(0xFFEEF2FF)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              /// Bouton Ignorer
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: TextButton(
-                    onPressed: widget.onFinish,
-                    child: Text(
-                      'Passer',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.brandPrimaryDark,
-                        fontWeight: FontWeight.bold,
+              /// En-tête avec bouton Thème et bouton Ignorer
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const ThemeToggleButton(),
+                    TextButton(
+                      onPressed: widget.onFinish,
+                      child: Text(
+                        'Passer',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: isDark ? AppColors.brandPrimary : AppColors.brandPrimaryDark,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
 
@@ -186,26 +201,20 @@ class _SplashScreenState extends State<SplashScreen>
                               opacity: _fadeAnimation,
                               child: ScaleTransition(
                                 scale: _scaleAnimation,
-                                child: SizedBox(
-                                  height: 220,
-                                  child: index == 0
-                                      ? Lottie.asset(
-                                          'assets/lottie/Cute astronaut floating with rocket on space cartoon.json',
-                                          fit: BoxFit.contain,
-                                        )
-                                      :index == 1 ? Lottie.asset(
-                                          'assets/lottie/appsavatar.json',  //
-                                          fit: BoxFit.contain,
-                                        ) : Lottie.asset(
-                                          'assets/lottie/Chemistry Class.json',
-                                          fit: BoxFit.contain,
-                                        ),
+                                child: AppNetworkLottie(
+                                  url: index == 0
+                                      ? AppLottieRegistry.splashScreen1
+                                      : AppLottieRegistry.splashScreenTwo,
+                                  height: 320,
+                                  width: 320,
+                                  fallbackIcon: Icons.school_rounded,
+                                ),
                               ),
                             ),
-                          ), ),
+                          ),
                           const SizedBox(height: 28),
 
-                          /// Carte slide Kids Style
+                          /// Carte slide Kids Style adaptative
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: ScaleTransition(
@@ -213,18 +222,25 @@ class _SplashScreenState extends State<SplashScreen>
                               child: Container(
                                 padding: const EdgeInsets.all(24),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surfaceCard,
+                                  color: cardBgColor,
                                   borderRadius: BorderRadius.circular(28),
-                                  boxShadow: const [AppColors.cardShadow],
-                                  border: Border.all(
-                                      color: const Color(0xFFE7E3F7), width: 1.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: isDark
+                                          ? Colors.black.withOpacity(0.3)
+                                          : const Color.fromRGBO(90, 70, 180, 0.10),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                  border: Border.all(color: borderColor, width: 1.5),
                                 ),
                                 child: Column(
                                   children: [
                                     Text(
                                       slide.title,
                                       style: AppTextStyles.h1.copyWith(
-                                        color: AppColors.brandPrimaryDark,
+                                        color: textColor,
                                       ),
                                       textAlign: TextAlign.center,
                                     ),
@@ -232,7 +248,7 @@ class _SplashScreenState extends State<SplashScreen>
                                     Text(
                                       slide.description,
                                       style: AppTextStyles.body.copyWith(
-                                        color: AppColors.textSecondary,
+                                        color: textSubColor,
                                       ),
                                       textAlign: TextAlign.center,
                                     ),

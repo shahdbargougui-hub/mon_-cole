@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/child_avatar_switcher.dart';
 import '../../shared/widgets/custom_card.dart';
-import '../../shared/widgets/chatbot_bubble.dart';
 import '../../shared/widgets/kids_icon.dart';
+import '../../core/theme/lottie_registry.dart';
+import '../../shared/widgets/network_lottie.dart';
 
 /// Écran D1 : Accueil Parent — contenu uniquement, sans Scaffold ni nav.
 /// Le ParentMainShell fournit le Scaffold et la bottom nav globale.
@@ -31,7 +31,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     final selectedChild = _children[_selectedChildIndex];
 
     return Container(
-      decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+      decoration: BoxDecoration(gradient: AppColors.getBackgroundGradient(context)),
       child: SafeArea(
         child: ListView(
           // bottom padding leaves room for the shell's bottom nav bar
@@ -65,7 +65,6 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                       ],
                     ),
                   ),
-                  ChatbotBubble(),
                 ],
               ),
             ),
@@ -124,9 +123,10 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                     SizedBox(
                       width: 100,
                       height: 100,
-                      child: Lottie.asset(
-                          'assets/lottie/Animao Kids - Ptria Escola.json',
-                          fit: BoxFit.contain),
+                      child: Image.asset(
+                        AppLottieRegistry.familyHeader,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ],
                 ),
@@ -143,62 +143,115 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
             ),
             const SizedBox(height: 12),
 
-            // ── Carte progression ─────────────────────────────────────
+            // ── Carte progression avec kids_study.json ────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: CustomCard(
                 accentColor: AppColors.brandPrimary,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(selectedChild.name, style: AppTextStyles.h2),
-                            Text('Classe : ${selectedChild.classe}',
-                                style: AppTextStyles.caption),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color:
-                                AppColors.brandPrimary.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(selectedChild.name, style: AppTextStyles.h2),
+                                  Text('Classe : ${selectedChild.classe}',
+                                      style: AppTextStyles.caption),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppColors.brandPrimary.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Text('Moyenne : 16.5/20 ⭐',
+                                    style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.brandPrimary,
+                                        fontWeight: FontWeight.bold)),
+                              ),
+                            ],
                           ),
-                          child: Text('Moyenne : 16.5/20 ⭐',
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.brandPrimary,
-                                  fontWeight: FontWeight.bold)),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              const KidsIcon(
+                                icon: Icons.check_circle_rounded,
+                                size: 24,
+                                iconSize: 14,
+                                colorTheme: KidsIconTheme.green,
+                                isBubble: true,
+                              ),
+                              const SizedBox(width: 8),
+                              Text('Présent aujourd\'hui à 07:55 🟢',
+                                  style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.statusSuccess,
+                                      fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        const KidsIcon(
-                          icon: Icons.check_circle_rounded,
-                          size: 28,
-                          iconSize: 16,
-                          colorTheme: KidsIconTheme.green,
-                          isBubble: true,
-                        ),
-                        const SizedBox(width: 10),
-                        Text('Présent aujourd\'hui à 07:55 🟢',
-                            style: AppTextStyles.caption.copyWith(
-                                color: AppColors.statusSuccess,
-                                fontWeight: FontWeight.bold)),
-                      ],
+                    const AppNetworkLottie(
+                      url: AppLottieRegistry.kidsStudy,
+                      width: 80,
+                      height: 80,
+                      fallbackIcon: Icons.auto_stories_rounded,
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+
+            // ── Carte Récompenses & Réussite avec happy_kids.json ────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF9E6),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFFFEAA7), width: 1.5),
+                ),
+                child: Row(
+                  children: [
+                    AppNetworkLottie(
+                      url: AppLottieRegistry.happyKids,
+                      width: 70,
+                      height: 70,
+                      fallbackIcon: Icons.emoji_events_rounded,
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Félicitations ! 🎉',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFD63031),
+                                  fontSize: 14)),
+                          SizedBox(height: 2),
+                          Text('Badge assiduité et comportement brillant débloqué ce mois-ci !',
+                              style: TextStyle(
+                                  fontSize: 12, color: Color(0xFF636E72))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
 
             // ── Grille d'actions rapides ──────────────────────────────
             Padding(
@@ -265,10 +318,14 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
+          color: AppColors.getSurface(context),
           borderRadius: BorderRadius.circular(24),
-          boxShadow: const [AppColors.cardShadow],
-          border: Border.all(color: const Color(0xFFE7E3F7), width: 1.2),
+          boxShadow: [
+            AppColors.isDark(context)
+                ? BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10)
+                : AppColors.cardShadow
+          ],
+          border: Border.all(color: AppColors.getBorder(context), width: 1.2),
         ),
         // FIXED: Use Column without Spacer in a fixed-height container
         child: Column(

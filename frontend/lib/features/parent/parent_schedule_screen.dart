@@ -1,214 +1,232 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
-import '../../core/theme/colors.dart';
-import '../../core/theme/text_styles.dart';
-import '../../shared/widgets/custom_card.dart';
-import '../../shared/widgets/kids_icon.dart';
+import '../../shared/models/schedule_entry.dart';
+import '../../shared/widgets/schedule_timeline_screen.dart';
 
-/// Créneau d'emploi du temps de l'élève.
-class StudentScheduleSlot {
-  final String time;
-  final String subject;
-  final String teacher;
-  final String room;
-  final KidsIconTheme theme;
-
-  const StudentScheduleSlot({
-    required this.time,
-    required this.subject,
-    required this.teacher,
-    required this.room,
-    required this.theme,
-  });
-}
-
-/// Écran D3 : Emploi du Temps de l'Élève (ParentScheduleScreen) avec Lottie Learn.json & Kids design.
-class ParentScheduleScreen extends StatefulWidget {
+/// Écran D3 : Emploi du Temps de l'Élève (ParentScheduleScreen).
+/// Redessiné avec une timeline verticale dynamique, bandeau de dates 7 jours,
+/// animation Lottie calendar.json (chargement et état vide), puces d'actions rapides et déclinaison de rôle Indigo.
+class ParentScheduleScreen extends StatelessWidget {
+  /// Callback au clic sur le bouton de retour (optionnel)
   final VoidCallback? onBack;
 
+  /// Crée une instance de l'écran d'emploi du temps parent.
   const ParentScheduleScreen({super.key, this.onBack});
 
   @override
-  State<ParentScheduleScreen> createState() => _ParentScheduleScreenState();
-}
-
-class _ParentScheduleScreenState extends State<ParentScheduleScreen> {
-  int _selectedDayIndex = 0;
-  final List<String> _days = ['Lun 12', 'Mar 13', 'Mer 14', 'Jeu 15', 'Ven 16', 'Sam 17'];
-
-  final List<StudentScheduleSlot> _slots = const [
-    StudentScheduleSlot(
-      time: '07:30 - 09:00',
-      subject: 'Mathématiques 📐',
-      teacher: 'Mme. Salma Ben Ali',
-      room: 'Salle 12',
-      theme: KidsIconTheme.purple,
-    ),
-    StudentScheduleSlot(
-      time: '09:15 - 10:45',
-      subject: 'Langue Arabe 📖',
-      teacher: 'M. Hedi Kallel',
-      room: 'Salle 05',
-      theme: KidsIconTheme.blue,
-    ),
-    StudentScheduleSlot(
-      time: '11:00 - 12:30',
-      subject: 'Sciences & Technologie 🧪',
-      teacher: 'M. Sami Mansour',
-      room: 'Labo Sciences',
-      theme: KidsIconTheme.green,
-    ),
-    StudentScheduleSlot(
-      time: '14:00 - 15:30',
-      subject: 'Histoire & Géographie 🌍',
-      teacher: 'Mme. Latifa Rekik',
-      room: 'Salle 08',
-      theme: KidsIconTheme.orange,
-    ),
-  ];
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-     body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: Column(
-            children: [
-              /// Header Hero Lottie Animation Learn.json
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: const [AppColors.cardShadow],
-                    border: Border.all(color: const Color(0xFFE7E3F7), width: 1.5),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Apprendre avec joie ! 📚✨', style: AppTextStyles.h3.copyWith(color: AppColors.brandPrimaryDark)),
-                            const SizedBox(height: 4),
-                            Text('Consultez les matières et les salles de cours de la journée.', style: AppTextStyles.caption),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: 80,
-                        height: 80,
-                        child: Lottie.asset(
-                          'assets/lottie/Learn.json',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
+    // ── 1. Configuration des 7 jours du bandeau horizontal ──────────────────
+    final List<ScheduleDay> days = [
+      ScheduleDay(dayName: 'Lun', dateNumber: '12', date: DateTime(2026, 10, 12), hasEntries: true),
+      ScheduleDay(dayName: 'Mar', dateNumber: '13', date: DateTime(2026, 10, 13), hasEntries: true),
+      ScheduleDay(dayName: 'Mer', dateNumber: '14', date: DateTime(2026, 10, 14), hasEntries: true),
+      ScheduleDay(dayName: 'Jeu', dateNumber: '15', date: DateTime(2026, 10, 15), hasEntries: true),
+      ScheduleDay(dayName: 'Ven', dateNumber: '16', date: DateTime(2026, 10, 16), hasEntries: true),
+      ScheduleDay(dayName: 'Sam', dateNumber: '17', date: DateTime(2026, 10, 17), hasEntries: true),
+      ScheduleDay(dayName: 'Dim', dateNumber: '18', date: DateTime(2026, 10, 18), hasEntries: false),
+    ];
 
-              // Sélecteur de jours horizontal
-              SizedBox(
-                height: 56,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _days.length,
-                  itemBuilder: (context, index) {
-                    final isSelected = index == _selectedDayIndex;
-                    return GestureDetector(
-                      onTap: () =>
-                          setState(() => _selectedDayIndex = index),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 6),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.brandPrimaryDark
-                              : AppColors.surfaceCard,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            if (isSelected) AppColors.cardShadow
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            _days[index],
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textSecondary,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              // Liste des créneaux
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(20),
-                  itemCount: _slots.length,
-                  itemBuilder: (context, index) {
-                    final slot = _slots[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: CustomCard(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    slot.time,
-                                    style: AppTextStyles.caption.copyWith(
-                                        color: AppColors.textSecondary,
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(slot.subject,
-                                      style: AppTextStyles.h3),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${slot.teacher} • ${slot.room}',
-                                    style: AppTextStyles.caption,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            KidsIcon(
-                              icon: Icons.menu_book_rounded,
-                              size: 44,
-                              iconSize: 22,
-                              colorTheme: slot.theme,
-                              isBubble: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+    // ── 2. Jeux de données d'emploi du temps par jour (Parent / Élève) ──────
+    final Map<int, List<ScheduleEntry>> scheduleByDay = {
+      // Index 0 (Lundi 12) : Journée complète de cours pour Youssef
+      0: [
+        ScheduleEntry(
+          id: 'p_m1',
+          startTime: '07:30',
+          endTime: '09:00',
+          title: 'Mathématiques 📐',
+          subtitle: 'Salle 12 • Mme. Salma Ben Ali',
+          subjectKey: 'math',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('math'),
+          icon: SubjectThemeHelper.getIcon('math'),
         ),
-      ),
+        ScheduleEntry(
+          id: 'p_m2',
+          startTime: '09:15',
+          endTime: '10:45',
+          title: 'Langue Arabe 📖',
+          subtitle: 'Salle 05 • M. Hedi Kallel',
+          subjectKey: 'ar',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('ar'),
+          icon: SubjectThemeHelper.getIcon('ar'),
+        ),
+        ScheduleEntry(
+          id: 'p_m3',
+          startTime: '11:00',
+          endTime: '12:30',
+          title: 'Éveil Scientifique 🧪',
+          subtitle: 'Labo Sciences • M. Sami Mansour',
+          subjectKey: 'sci',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('sci'),
+          icon: SubjectThemeHelper.getIcon('sci'),
+        ),
+        ScheduleEntry(
+          id: 'p_m4',
+          startTime: '14:00',
+          endTime: '15:30',
+          title: 'Histoire & Géographie 🌍',
+          subtitle: 'Salle 08 • Mme. Latifa Rekik',
+          subjectKey: 'geo',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('geo'),
+          icon: SubjectThemeHelper.getIcon('geo'),
+        ),
+      ],
+
+      // Index 1 (Mardi 13) : Journée régulière
+      1: [
+        ScheduleEntry(
+          id: 'p_tu1',
+          startTime: '08:00',
+          endTime: '09:30',
+          title: 'Langue Française 📘',
+          subtitle: 'Salle 09 • Mme. Sonia Chaabane',
+          subjectKey: 'fr',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('fr'),
+          icon: SubjectThemeHelper.getIcon('fr'),
+        ),
+        ScheduleEntry(
+          id: 'p_tu2',
+          startTime: '09:45',
+          endTime: '11:15',
+          title: 'Langue Anglaise 🔤',
+          subtitle: 'Salle Info • Mme. Nadia Gharbi',
+          subjectKey: 'en',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('en'),
+          icon: SubjectThemeHelper.getIcon('en'),
+        ),
+        ScheduleEntry(
+          id: 'p_tu3',
+          startTime: '14:00',
+          endTime: '15:30',
+          title: 'Éducation Islamique 🕌',
+          subtitle: 'Salle 02 • M. Kamel Triki',
+          subjectKey: 'isl',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('isl'),
+          icon: SubjectThemeHelper.getIcon('isl'),
+        ),
+      ],
+
+      // Index 2 (Mercredi 14) : Journée Événement Scolaire
+      2: [
+        ScheduleEntry(
+          id: 'p_we1',
+          startTime: '09:00',
+          endTime: '11:30',
+          title: 'Événement : Fête de la Rentrée Scolaire 🎉',
+          subtitle: 'Cour Principale • Activités & Spectacle',
+          type: ScheduleEntryType.event,
+          accentColor: SubjectThemeHelper.getColor(null, type: ScheduleEntryType.event),
+          icon: SubjectThemeHelper.getIcon(null, type: ScheduleEntryType.event),
+        ),
+        ScheduleEntry(
+          id: 'p_we2',
+          startTime: '11:45',
+          endTime: '12:30',
+          title: 'Éducation Civique ⚖️',
+          subtitle: 'Salle 03 • M. Ali Dridi',
+          subjectKey: 'civ',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('civ'),
+          icon: SubjectThemeHelper.getIcon('civ'),
+        ),
+      ],
+
+      // Index 3 (Jeudi 15) : Journée avec Créneau En cours ("12 min restantes")
+      3: [
+        ScheduleEntry(
+          id: 'p_th1',
+          startTime: '08:30',
+          endTime: '09:45',
+          title: 'Éveil Scientifique 🧪',
+          subtitle: 'Labo Sciences • M. Sami Mansour',
+          subjectKey: 'sci',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('sci'),
+          icon: SubjectThemeHelper.getIcon('sci'),
+          isInProgress: true,
+          timeRemainingText: '12 min restantes',
+        ),
+        ScheduleEntry(
+          id: 'p_th2',
+          startTime: '10:00',
+          endTime: '11:30',
+          title: 'Langue Française 📘',
+          subtitle: 'Salle 09 • Mme. Sonia Chaabane',
+          subjectKey: 'fr',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('fr'),
+          icon: SubjectThemeHelper.getIcon('fr'),
+        ),
+        ScheduleEntry(
+          id: 'p_th3',
+          startTime: '14:00',
+          endTime: '15:30',
+          title: 'Sport & Arts Plastiques 🎨',
+          subtitle: 'Gymnase • M. Tarek Sassi',
+          subjectKey: 'art',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('art'),
+          icon: SubjectThemeHelper.getIcon('art'),
+        ),
+      ],
+
+      // Index 4 (Vendredi 16) : Réunion Parents-Profs
+      4: [
+        ScheduleEntry(
+          id: 'p_fr1',
+          startTime: '08:00',
+          endTime: '09:30',
+          title: 'Mathématiques 📐',
+          subtitle: 'Salle 12 • Mme. Salma Ben Ali',
+          subjectKey: 'math',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('math'),
+          icon: SubjectThemeHelper.getIcon('math'),
+        ),
+        ScheduleEntry(
+          id: 'p_fr2',
+          startTime: '10:00',
+          endTime: '11:30',
+          title: 'Réunion Parents-Enseignants 👥',
+          subtitle: 'Salle de Réunion • Bilan du 1er Trimestre',
+          type: ScheduleEntryType.meeting,
+          accentColor: SubjectThemeHelper.getColor(null, type: ScheduleEntryType.meeting),
+          icon: SubjectThemeHelper.getIcon(null, type: ScheduleEntryType.meeting),
+        ),
+      ],
+
+      // Index 5 (Samedi 17) : Cours du matin
+      5: [
+        ScheduleEntry(
+          id: 'p_sa1',
+          startTime: '08:30',
+          endTime: '10:30',
+          title: 'Langue Arabe 📖',
+          subtitle: 'Salle 05 • M. Hedi Kallel',
+          subjectKey: 'ar',
+          type: ScheduleEntryType.classPeriod,
+          accentColor: SubjectThemeHelper.getColor('ar'),
+          icon: SubjectThemeHelper.getIcon('ar'),
+        ),
+      ],
+
+      // Index 6 (Dimanche 18) : Aucun cours -> État vide Lottie calendar.json
+      6: [],
+    };
+
+    return ScheduleTimelineScreen(
+      role: UserRole.parent,
+      title: 'Emploi du Temps',
+      selectedChildName: 'Youssef Ben Ali (CM1)',
+      days: days,
+      scheduleByDay: scheduleByDay,
+      onBack: onBack,
     );
   }
 }

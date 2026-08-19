@@ -77,7 +77,7 @@ class _ParentCalendarScreenState extends State<ParentCalendarScreen> {
     return Scaffold(
      
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.getBackgroundGradient(context)),
         child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),

@@ -50,8 +50,8 @@ class ParentChildDetailScreen extends StatelessWidget {
           ),
           Expanded(
             child: Container(
-              decoration: const BoxDecoration(
-                gradient: AppColors.backgroundGradient,
+              decoration: BoxDecoration(
+                gradient: AppColors.getBackgroundGradient(context),
               ),
               child: TabBarView(
                 children: [

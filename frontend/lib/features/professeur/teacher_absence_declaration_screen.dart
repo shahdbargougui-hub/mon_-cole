@@ -3,6 +3,8 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
+import '../../core/theme/lottie_registry.dart';
+import '../../shared/widgets/network_lottie.dart';
 
 /// Écran C10 : Déclarer mon Absence (Enseignant).
 /// Formulaire de demande et déclaration d'absence auprès de la direction de l'école.
@@ -39,21 +41,38 @@ class _TeacherAbsenceDeclarationScreenState extends State<TeacherAbsenceDeclarat
   @override
   Widget build(BuildContext context) {
     return Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(
-                'Demande de Congé / Absence 📝',
-                style: AppTextStyles.h1.copyWith(color: AppColors.brandPrimaryDark),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Informez à l\'avance la direction pour organiser le remplacement des cours.',
-                style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Demande de Congé / Absence 📝',
+                          style: AppTextStyles.h1.copyWith(color: AppColors.brandPrimaryDark),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Informez à l\'avance la direction pour organiser le remplacement des cours.',
+                          style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const AppNetworkLottie(
+                    url: AppLottieRegistry.teacherAbsenceAlert,
+                    width: 80,
+                    height: 80,
+                    fallbackIcon: Icons.notification_important_rounded,
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
 
@@ -63,7 +82,7 @@ class _TeacherAbsenceDeclarationScreenState extends State<TeacherAbsenceDeclarat
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [AppColors.cardShadow],
+                  boxShadow: const [AppColors.cardShadow],
                 ),
                 child: Column(
                   children: [

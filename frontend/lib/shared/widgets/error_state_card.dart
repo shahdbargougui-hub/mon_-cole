@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
+import 'lottie_feedback.dart';
 
-/// Composant E4 : État d'erreur (Error State Card avec bouton Réessayer).
-/// Présente les échecs de connexion réseau ou de chargement de données avec un pattern de réessai clair.
+/// Rôle : Composant d'état d'erreur (Error State Card) intégrant l'animation 2D LottieFeedback(state: FeedbackState.error).
+/// Paramètres :
+///   - [errorMessage] : Le message d'erreur détaillé.
+///   - [onRetry] : Callback de réessai.
+/// Retour : Un widget [Widget] sous forme de carte d'erreur animée.
+/// Cas d'erreur / Effets de bord : Déclenche le callback [onRetry] au clic sur le bouton.
 class ErrorStateCard extends StatelessWidget {
-  /// Message d'erreur affiché à l'utilisateur
   final String errorMessage;
-
-  /// Callback exécuté pour réinstaller ou réessayer le chargement
   final VoidCallback onRetry;
 
-  /// Crée une instance de [ErrorStateCard].
   const ErrorStateCard({
     super.key,
     this.errorMessage = "Oups ! Impossible de charger les données. Vérifiez votre connexion Internet.",
@@ -27,22 +28,19 @@ class ErrorStateCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [AppColors.cardShadow],
+        boxShadow: const [AppColors.cardShadow],
         border: Border.all(color: AppColors.statusError.withOpacity(0.3), width: 1.5),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppColors.statusError.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.wifi_off_rounded, size: 44, color: AppColors.statusError),
+          // Animation Lottie 2D d'état d'erreur
+          const LottieFeedback(
+            state: FeedbackState.error,
+            height: 100,
+            width: 100,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text(
             'Erreur de Connexion ⚠️',
             style: AppTextStyles.h2.copyWith(color: AppColors.statusError),

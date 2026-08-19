@@ -56,11 +56,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
           obscureText: widget.isPassword ? _obscureText : false,
           keyboardType: widget.keyboardType,
           onChanged: widget.onChanged,
-          style: AppTextStyles.body,
+          style: AppTextStyles.bodyOf(context),
           decoration: InputDecoration(
             labelText: widget.label,
+            fillColor: AppColors.getSurface(context),
             prefixIcon: widget.prefixIcon != null
-                ? Icon(widget.prefixIcon, color: AppColors.textSecondary, size: 20)
+                ? Icon(widget.prefixIcon, color: AppColors.getTextSecondary(context), size: 20)
                 : null,
             suffixIcon: widget.isPassword
                 ? IconButton(

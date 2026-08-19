@@ -2,26 +2,24 @@ import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/primary_button.dart';
+import 'lottie_feedback.dart';
 
-/// Composant E4 : État vide (Empty State Card avec mascotte).
-/// Affiche une illustration ludique et un message amical lorsqu'une liste ou vue est vide (ex: aucun cours aujourd'hui).
+/// Rôle : Composant d'état vide (Empty State Card) intégrant l'animation 2D LottieFeedback(state: FeedbackState.empty).
+/// Paramètres : 
+///   - [title] : Titre de l'état vide.
+///   - [message] : Message explicatif.
+///   - [icon] : Icône de secours optionnelle.
+///   - [actionLabel] : Libellé du bouton d'action.
+///   - [onAction] : Callback du bouton d'action.
+/// Retour : Un widget [Widget] sous forme de carte d'état vide animée.
+/// Cas d'erreur / Effets de bord : Aucun.
 class EmptyStateCard extends StatelessWidget {
-  /// Titre de l'état vide
   final String title;
-
-  /// Description / Message explicatif
   final String message;
-
-  /// Icône ou illustration représentative
   final IconData icon;
-
-  /// Libellé du bouton d'action optionnel (ex: "Actualiser" ou "Ajouter")
   final String? actionLabel;
-
-  /// Action exécutée au clic sur le bouton
   final VoidCallback? onAction;
 
-  /// Crée une instance de [EmptyStateCard].
   const EmptyStateCard({
     super.key,
     this.title = "Aucun cours aujourd'hui ! ☀️",
@@ -39,21 +37,18 @@ class EmptyStateCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [AppColors.cardShadow],
+        boxShadow: const [AppColors.cardShadow],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 90,
-            height: 90,
-            decoration: BoxDecoration(
-              color: AppColors.brandPrimary.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 48, color: AppColors.brandPrimary),
+          // Animation Lottie 2D d'état vide
+          const LottieFeedback(
+            state: FeedbackState.empty,
+            height: 110,
+            width: 110,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text(
             title,
             style: AppTextStyles.h2.copyWith(color: AppColors.brandPrimaryDark),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// Preset color themes for kid icons
 enum KidsIconTheme {
@@ -12,10 +13,11 @@ enum KidsIconTheme {
   red,
 }
 
-/// A vibrant, playful icon badge widget designed for kids apps.
-/// Replaces plain monochrome material icons with rounded, multi-tone, 3D-feeling icon cards.
+/// Un badge d'icône vibrant et ludique conçu pour les enfants.
+/// Remplace les icônes matérielles monotones par des cartes d'icônes arrondies et colorées.
 class KidsIcon extends StatelessWidget {
   final IconData icon;
+  final String? svgAsset;
   final double size;
   final double iconSize;
   final KidsIconTheme colorTheme;
@@ -24,9 +26,19 @@ class KidsIcon extends StatelessWidget {
   final bool isBubble;
   final VoidCallback? onTap;
 
+  /// Construit un composant KidsIcon.
+  /// - [icon] : Icône de repli (IconData).
+  /// - [svgAsset] : Chemin du fichier SVG (optionnel).
+  /// - [size] : Taille globale du conteneur en pixels.
+  /// - [iconSize] : Taille de l'icône SVG ou du glyphe.
+  /// - [colorTheme] : Thème de couleur pré-défini.
+  /// - [customBgColor] / [customIconColor] : Couleurs sur-mesure optionnelles.
+  /// - [isBubble] : Forme circulaire ou rectangle arrondi.
+  /// - [onTap] : Callback exécuté au clic.
   const KidsIcon({
     super.key,
     required this.icon,
+    this.svgAsset,
     this.size = 48.0,
     this.iconSize = 24.0,
     this.colorTheme = KidsIconTheme.purple,
@@ -36,37 +48,40 @@ class KidsIcon extends StatelessWidget {
     this.onTap,
   });
 
-  /// Factory helper for home icon
+  /// Factory helper pour l'icône d'accueil
   factory KidsIcon.home({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.home_rounded,
+      svgAsset: 'assets/icons/home.svg',
       size: size,
       iconSize: iconSize,
       colorTheme: KidsIconTheme.purple,
     );
   }
 
-  /// Factory helper for school/courses icon
+  /// Factory helper pour l'icône des cours / école
   factory KidsIcon.school({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.school_rounded,
+      svgAsset: 'assets/icons/book.svg',
       size: size,
       iconSize: iconSize,
       colorTheme: KidsIconTheme.blue,
     );
   }
 
-  /// Factory helper for schedule/calendar icon
+  /// Factory helper pour l'icône de calendrier / planning
   factory KidsIcon.calendar({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.calendar_month_rounded,
+      svgAsset: 'assets/icons/calendar.svg',
       size: size,
       iconSize: iconSize,
       colorTheme: KidsIconTheme.orange,
     );
   }
 
-  /// Factory helper for grades/bulletin icon
+  /// Factory helper pour les notes / bulletin
   factory KidsIcon.grades({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.star_rounded,
@@ -76,7 +91,7 @@ class KidsIcon extends StatelessWidget {
     );
   }
 
-  /// Factory helper for GPS icon
+  /// Factory helper pour le GPS
   factory KidsIcon.gps({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.directions,
@@ -86,20 +101,22 @@ class KidsIcon extends StatelessWidget {
     );
   }
 
-  /// Factory helper for profile icon
+  /// Factory helper pour le profil utilisateur
   factory KidsIcon.profile({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.face_rounded,
+      svgAsset: 'assets/icons/profile.svg',
       size: size,
       iconSize: iconSize,
       colorTheme: KidsIconTheme.pink,
     );
   }
 
-  /// Factory helper for chat icon
+  /// Factory helper pour le tchat / messages
   factory KidsIcon.chat({double size = 44, double iconSize = 22}) {
     return KidsIcon(
       icon: Icons.chat_bubble_rounded,
+      svgAsset: 'assets/icons/chat.svg',
       size: size,
       iconSize: iconSize,
       colorTheme: KidsIconTheme.teal,
@@ -113,6 +130,26 @@ class KidsIcon extends StatelessWidget {
       size: size,
       iconSize: iconSize,
       colorTheme: KidsIconTheme.red,
+    );
+  }
+
+  /// Factory helper pour l'icône du Chatbot / Assistant Robot IA
+  factory KidsIcon.robot({
+    double size = 44,
+    double iconSize = 22,
+    bool isBubble = true,
+    VoidCallback? onTap,
+  }) {
+    return KidsIcon(
+      icon: Icons.smart_toy_rounded,
+      svgAsset: 'assets/icons/robot.svg',
+      size: size,
+      iconSize: iconSize,
+      colorTheme: KidsIconTheme.purple,
+      customBgColor: const Color(0xFFEBE6FB),
+      customIconColor: const Color(0xFF5E27CD),
+      isBubble: isBubble,
+      onTap: onTap,
     );
   }
 
@@ -220,11 +257,18 @@ class KidsIcon extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: Icon(
-          icon,
-          size: iconSize,
-          color: colors.icon,
-        ),
+        child: svgAsset != null
+            ? SvgPicture.asset(
+                svgAsset!,
+                width: iconSize,
+                height: iconSize,
+                colorFilter: ColorFilter.mode(colors.icon, BlendMode.srcIn),
+              )
+            : Icon(
+                icon,
+                size: iconSize,
+                color: colors.icon,
+              ),
       ),
     );
 

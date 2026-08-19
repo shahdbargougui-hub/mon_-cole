@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/locked_overlay_card.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/kids_icon.dart';
+import '../../core/theme/lottie_registry.dart';
+import '../../shared/widgets/network_lottie.dart';
 
 /// Écran D4 : Bulletin / Carnet de Notes Parent (ParentBulletinScreen) avec Lottie education (1).json & Kids design.
 class ParentBulletinScreen extends StatefulWidget {
@@ -18,6 +19,7 @@ class ParentBulletinScreen extends StatefulWidget {
 }
 
 class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
+  bool _isDownloading = false;
   int _selectedTrimestre = 0;
   final bool _isT2Locked = true;
 
@@ -74,8 +76,8 @@ class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
             )
           : null,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Column(
@@ -109,13 +111,11 @@ class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
                           ],
                         ),
                       ),
-                      SizedBox(
-                        width: 80,
-                        height: 80,
-                        child: Lottie.asset(
-                          'assets/lottie/education (1).json',
-                          fit: BoxFit.contain,
-                        ),
+                      AppNetworkLottie(
+                        url: AppLottieRegistry.parentBulletinDownloadProgress,
+                        width: 70,
+                        height: 70,
+                        fallbackIcon: Icons.picture_as_pdf_rounded,
                       ),
                     ],
                   ),
@@ -234,12 +234,20 @@ class _ParentBulletinScreenState extends State<ParentBulletinScreen> {
                   padding: const EdgeInsets.all(20),
                   child: PrimaryButton(
                     label: 'Télécharger le Bulletin (PDF) 📄',
+                    isLoading: _isDownloading,
+                    loadingLottieUrl: AppLottieRegistry.parentBulletinDownloadProgress,
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Téléchargement du bulletin officiel... 🚀'),
-                        ),
-                      );
+                      setState(() => _isDownloading = true);
+                      Future.delayed(const Duration(milliseconds: 1500), () {
+                        if (mounted) {
+                          setState(() => _isDownloading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Téléchargement du bulletin officiel réussi ! 📄✨'),
+                            ),
+                          );
+                        }
+                      });
                     },
                   ),
                 ),

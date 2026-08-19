@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/kids_icon.dart';
+import '../../core/theme/lottie_registry.dart';
+import '../../shared/widgets/network_lottie.dart';
 
 /// Écran C6 : Aperçu du Bulletin avec Lottie education (1).json & Kids design.
 class TeacherBulletinPreviewScreen extends StatelessWidget {
@@ -30,8 +31,8 @@ class TeacherBulletinPreviewScreen extends StatelessWidget {
     ];
 
     return Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Column(
@@ -61,13 +62,12 @@ class TeacherBulletinPreviewScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          SizedBox(
-                            width: 80,
-                            height: 80,
-                            child: Lottie.asset(
-                              'assets/lottie/education (1).json',
-                              fit: BoxFit.contain,
-                            ),
+                          const AppNetworkLottie(
+                            url: AppLottieRegistry.teacherBulletinSuccess,
+                            width: 150,
+                            height: 150,
+                            repeat: false,
+                            fallbackIcon: Icons.verified_rounded,
                           ),
                         ],
                       ),

@@ -1,40 +1,52 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/colors.dart';
-import '../../core/theme/text_styles.dart';
-import 'kids_icon.dart';
+import '../../features/chatbot/chatbot_screen.dart';
+import 'lottie_mascot.dart';
 
-/// Statut / mode actuel de l'Assistant IA
+/// Enumération des modes du chatbot
 enum ChatbotMode { assistant, conseiller, antifraude }
 
-/// Bulle de Chatbot 3D flottante et panneau de discussion interactif.
-/// Présente en permanence en bas à droite de l'écran principal pour aider les utilisateurs.
+/// Rôle : Bulle flottante interactive du Chatbot 3D style "Messenger Chat Head" avec mascotte LottieMascot 3D.
+/// Paramètres : 
+///   - [initialMode] : Mode initial ([ChatbotMode]).
+///   - [onTap] : Callback optionnel lors du tap.
+/// Retour : Un widget [Widget] sous forme de bulle flottante overlay.
+/// Cas d'erreur / Effets de bord : Gère le déplacement libre sur l'écran et l'effet d'aimant latéral.
 class ChatbotBubble extends StatefulWidget {
-  /// Mode initial de l'assistant (par défaut Assistant)
   final ChatbotMode initialMode;
+  final VoidCallback? onTap;
 
   const ChatbotBubble({
     super.key,
     this.initialMode = ChatbotMode.assistant,
+    this.onTap,
   });
 
   @override
   State<ChatbotBubble> createState() => _ChatbotBubbleState();
 }
 
-class _ChatbotBubbleState extends State<ChatbotBubble> with SingleTickerProviderStateMixin {
+class _ChatbotBubbleState extends State<ChatbotBubble>
+    with TickerProviderStateMixin {
   late AnimationController _floatController;
   late Animation<double> _floatAnimation;
+
+  // Coordonnées absolues pour le déplacement libre style Messenger Chat Head
+  double? _x;
+  double? _y;
+  bool _isDragging = false;
+  double _totalDelta = 0.0;
 
   @override
   void initState() {
     super.initState();
-    // Micro-animation de flottement vertical perpétuel (±5px sine loop)
+
+    /// Micro-animation de respiration et flottement perpétuel (±4px)
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2200),
+      duration: const Duration(milliseconds: 2400),
     )..repeat(reverse: true);
 
-    _floatAnimation = Tween<double>(begin: -5.0, end: 5.0).animate(
+    _floatAnimation = Tween<double>(begin: -4.0, end: 4.0).animate(
       CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
     );
   }
@@ -45,191 +57,114 @@ class _ChatbotBubbleState extends State<ChatbotBubble> with SingleTickerProvider
     super.dispose();
   }
 
-  /// Ouvre la feuille modale de discussion interactive avec le robot.
-  void _openChatPanel(BuildContext context) {
+  /// Ouvre l'interface du Chatbot IA en modale complète.
+  void _openChatbot(BuildContext context) {
+    if (widget.onTap != null) {
+      widget.onTap!();
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _ChatPanelSheet(initialMode: widget.initialMode),
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.9,
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: const ChatbotScreen(),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _floatAnimation,
-      builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _floatAnimation.value),
-          child: child,
-        );
-      },
-      child: KidsIcon(
-        icon: Icons.smart_toy_rounded,
-        size: 58,
-        iconSize: 30,
-        colorTheme: KidsIconTheme.purple,
-        isBubble: true,
-        onTap: () => _openChatPanel(context),
-      ),
-    );
-  }
-}
+    final screenSize = MediaQuery.of(context).size;
+    const bubbleSize = 66.0;
 
-/// Feuille modale représentant le panneau de discussion complet avec le Chatbot.
-class _ChatPanelSheet extends StatefulWidget {
-  final ChatbotMode initialMode;
-  const _ChatPanelSheet({required this.initialMode});
+    // Initialisation de la position par défaut en bas à droite
+    _x ??= screenSize.width - bubbleSize - 20;
+    _y ??= screenSize.height - bubbleSize - 120;
 
-  @override
-  State<_ChatPanelSheet> createState() => _ChatPanelSheetState();
-}
+    return Positioned(
+      left: _x,
+      top: _y,
+      child: GestureDetector(
+        onPanStart: (details) {
+          setState(() {
+            _isDragging = true;
+            _totalDelta = 0.0;
+          });
+        },
+        onPanUpdate: (details) {
+          setState(() {
+            _x = (_x! + details.delta.dx).clamp(12.0, screenSize.width - bubbleSize - 12.0);
+            _y = (_y! + details.delta.dy).clamp(40.0, screenSize.height - bubbleSize - 80.0);
+            _totalDelta += details.delta.distance;
+          });
+        },
+        onPanEnd: (details) {
+          setState(() {
+            _isDragging = false;
+            final middleX = screenSize.width / 2;
+            if (_x! + (bubbleSize / 2) < middleX) {
+              _x = 16.0; // Bord gauche
+            } else {
+              _x = screenSize.width - bubbleSize - 16.0; // Bord droit
+            }
+          });
 
-class _ChatPanelSheetState extends State<_ChatPanelSheet> {
-  final TextEditingController _inputController = TextEditingController();
-  final List<Map<String, String>> _messages = [
-    {
-      'sender': 'bot',
-      'text': 'Salut ! Je suis ton assistant super intelligent. Pose-moi n\'importe quelle question sur ton école ! 🤖✨'
-    }
-  ];
+          if (_totalDelta < 8.0) {
+            _openChatbot(context);
+          }
+        },
+        child: AnimatedBuilder(
+          animation: _floatController,
+          builder: (context, child) {
+            final floatY = _isDragging ? 0.0 : _floatAnimation.value;
+            final scale = _isDragging ? 1.18 : 1.0;
 
-  void _sendMessage() {
-    final text = _inputController.text.trim();
-    if (text.isEmpty) return;
-
-    setState(() {
-      _messages.add({'sender': 'user', 'text': text});
-      _inputController.clear();
-    });
-
-    // Simulation de réponse automatique
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() {
-        _messages.add({
-          'sender': 'bot',
-          'text': 'Super question ! Voici la réponse automatique concernant : "$text". 🚀'
-        });
-      });
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: Column(
-        children: [
-          /// Poignée supérieure et en-tête
-          const SizedBox(height: 12),
-          Container(
-            width: 44,
-            height: 5,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(3),
+            return Transform.translate(
+              offset: Offset(0, floatY),
+              child: Transform.scale(
+                scale: scale,
+                child: child,
+              ),
+            );
+          },
+          child: Material(
+            elevation: 12,
+            shape: const CircleBorder(),
+            shadowColor: const Color(0xFF8A2BE2).withOpacity(0.5),
+            child: Container(
+              width: bubbleSize,
+              height: bubbleSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF8A2BE2), Color(0xFFA55AEA)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                border: Border.all(
+                  color: _isDragging ? const Color(0xFFFFD700) : Colors.white,
+                  width: _isDragging ? 3 : 2.5,
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                // Mascotte Lottie 3D dans la bulle Messenger Chat Head
+                child: LottieMascot(
+                  state: MascotState.idle,
+                  height: 52,
+                  width: 52,
+                ),
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const KidsIcon(
-                  icon: Icons.smart_toy_rounded,
-                  size: 44,
-                  iconSize: 24,
-                  colorTheme: KidsIconTheme.purple,
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Assistant IA Kids 🤖', style: AppTextStyles.h3),
-                    Text('Toujours disponible pour t\'aider', style: AppTextStyles.caption),
-                  ],
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
-                )
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-
-          /// Zone de messages
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[index];
-                final isBot = msg['sender'] == 'bot';
-                return Align(
-                  alignment: isBot ? Alignment.centerLeft : Alignment.centerRight,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isBot ? AppColors.inputFill : const Color(0xFF8E44AD),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      msg['text']!,
-                      style: AppTextStyles.body.copyWith(
-                        color: isBot ? AppColors.textPrimary : Colors.white,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          /// Champ de saisie
-          Padding(
-            padding: EdgeInsets.only(
-              left: 16,
-              right: 16,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-              top: 8,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _inputController,
-                    decoration: InputDecoration(
-                      hintText: 'Pose ta question ici... 💬',
-                      filled: true,
-                      fillColor: AppColors.inputFill,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                KidsIcon(
-                  icon: Icons.send_rounded,
-                  size: 48,
-                  iconSize: 20,
-                  colorTheme: KidsIconTheme.purple,
-                  isBubble: true,
-                  onTap: _sendMessage,
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
